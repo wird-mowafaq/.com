@@ -345,7 +345,7 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
   </div>
 </main>
 <div id="rcal" hidden></div>
-<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">👁 إظهار المصحف</button><button id="rcstop" class="btn" type="button">⏹ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
+<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">👁 إظهار المصحف</button><button id="rcstop" class="btn" type="button">⏹ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
 <section id="tafsir"><div class="in">
  <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استمع من هذه الآية</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
@@ -874,7 +874,7 @@ $('mhome').onclick=()=>{menuOn(false);$('back').click()};
 $('mlisten').onclick=()=>{menuOn(false);$('listen').click()};
 
 /* ===== تصحيح التلاوة: اقرأ بصوتك فيقارن الموقع ما سمعه بنص المصحف ويُظهر الأخطاء ===== */
-const RC={on:false,p0:0,base:[],cur:[],rec:null,max:0,last:null,seen:{},fin:false,hide:true,at:null,anch:true,busy:false,skip:0,tries:0};
+const RC={on:false,p0:0,base:[],cur:[],rec:null,max:0,last:null,seen:{},fin:false,hide:true,at:null,anch:true,busy:false,skip:0,tries:0,hold:false,fix:true,au:null,go:null};
 const rcNorm=t=>String(t||'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ا/g,'').replace(/[^ء-ي]/g,'');
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const rcMatch=(e,h)=>e===h||rcLev(e,h)<=Math.floor(Math.max(e.length,h.length)/4);
@@ -951,6 +951,24 @@ async function rcAnchor(){
  }catch(e){dbg(e);if(all.length>=sk+9){RC.p0=wi;RC.skip=sk;RC.anch=true}}
  RC.busy=false;if(RC.anch)rcRender();
 }
+/* عند الخطأ: يتوقف الاستماع لصوتك، يُسمعك الآية صحيحة، ثم يعود ليسمعك تعيدها */
+function rcResume(qa,au){
+ if(RC.au!==au)return;RC.au=null;RC.hold=false;if(!RC.on)return;
+ for(let i=qa;i<Math.min(words.length,RC.p0+RC.max+3);i++)words[i].classList.remove('rk','rw');
+ RC.p0=qa;RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.skip=0;RC.fin=false;RC.anch=true;
+ $('rcl').innerHTML='';$('rcsum').textContent='';rcHide(RC.hide);$('rcs').textContent='🔴 أعد قراءة الآية…';setWord(qa,true);
+ try{RC.go&&RC.go()}catch(e){dbg(e)}
+}
+function rcCorrect(ai){
+ const w=words[ai];if(!w||RC.hold)return;
+ const sn=+w.dataset.s,an=+w.dataset.a+1,qa=words.findIndex(x=>x.dataset.s===w.dataset.s&&x.dataset.a===w.dataset.a);
+ RC.hold=true;const old=RC.rec;RC.rec=null;try{old&&old.stop()}catch(e){dbg(e)}
+ $('mushaf').classList.remove('rchide');$('rcs').textContent='⏸ توقّف — استمع للقراءة الصحيحة…';
+ let r=null;try{r=cr();if(r.t!=='a')r=RECITERS.find(x=>x.t==='a')||r}catch(e){dbg(e)}
+ const au=new Audio(r?`https://everyayah.com/data/${r.src}/${pad(sn,3)+pad(an,3)}.mp3`:'');RC.au=au;
+ const done=()=>rcResume(qa,au);au.onended=done;au.onerror=()=>{banner('تعذّر تشغيل القراءة الصحيحة، تابع التلاوة');done()};
+ try{const pr=au.play();pr&&pr.catch&&pr.catch(()=>au.onerror())}catch(e){au.onerror()}
+}
 function rcClear(){$('rcal').hidden=true;$('mushaf').classList.remove('rchide');document.querySelectorAll('.w.rk,.w.rw').forEach(w=>w.classList.remove('rk','rw'));$('rcl').innerHTML='';$('rcsum').textContent='';RC.last=null}
 function rcRender(){
  if(!RC.anch){rcAnchor();return}
@@ -964,10 +982,10 @@ function rcRender(){
  $('rcsum').innerHTML='✔ '+ar(ok)+' كلمة صحيحة · ✖ '+ar(bd)+' '+(bd===1?'خطأ':'أخطاء')+(r.reps?' · 🔁 إعادة '+ar(r.reps)+(r.reps===1?' مرة':' مرات'):'');
  const L=$('rcl');L.innerHTML='';
  r.bad.slice(-30).reverse().forEach(b=>{const w=words[RC.p0+b.i];if(!w)return;const d=document.createElement('div');d.innerHTML='المصحف: <i></i> ← سُمع: <b></b>';d.querySelector('i').textContent=w.textContent;d.querySelector('b').textContent=b.h;d.onclick=()=>setWord(RC.p0+b.i,true);L.append(d)});
- r.bad.forEach(b=>{if(RC.seen[b.i])return;if(b.i<r.p-1||RC.fin){RC.seen[b.i]=1;const w=words[RC.p0+b.i];if(w)rcAlert(w,b.h)}});
+ r.bad.forEach(b=>{if(RC.seen[b.i])return;if(b.i<r.p-1||RC.fin){RC.seen[b.i]=1;const w=words[RC.p0+b.i];if(w){rcAlert(w,b.h);if(RC.fix&&!RC.hold)rcCorrect(RC.p0+b.i)}}});
  if(r.p>0)setWord(RC.p0+Math.min(r.p,exp.length-1),true);
 }
-function rcStop(msg){RC.on=false;$('mushaf').classList.remove('rchide');try{RC.rec&&RC.rec.stop()}catch(e){dbg(e)}RC.rec=null;$('rcs').textContent=msg||'توقّف';$('mrc').textContent='🎙 تصحيح التلاوة (اقرأ وأصحّح لك)'}
+function rcStop(msg){RC.on=false;RC.hold=false;try{if(RC.au){const a=RC.au;RC.au=null;a.pause()}}catch(e){dbg(e)}$('mushaf').classList.remove('rchide');try{RC.rec&&RC.rec.stop()}catch(e){dbg(e)}RC.rec=null;$('rcs').textContent=msg||'توقّف';$('mrc').textContent='🎙 تصحيح التلاوة (اقرأ وأصحّح لك)'}
 function rcStart(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){banner('متصفحك لا يدعم التعرف على الصوت. جرّب Chrome أو Edge.');return}
@@ -981,12 +999,13 @@ function rcStart(){
    if(e.error==='not-allowed'||e.error==='service-not-allowed'){rcStop('لم يُسمح باستخدام الميكروفون');banner('اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح')}
    else if(e.error==='network'){rcStop('يلزم اتصال بالإنترنت');banner('التعرف على الصوت يحتاج اتصالًا بالإنترنت')}
    else dbg(e.error)};
-  r.onend=()=>{if(RC.on&&RC.rec===r){RC.base=RC.base.concat(RC.cur);RC.cur=[];try{go()}catch(e){dbg(e)}}};
+  r.onend=()=>{if(RC.on&&!RC.hold&&RC.rec===r){RC.base=RC.base.concat(RC.cur);RC.cur=[];try{go()}catch(e){dbg(e)}}};
   r.start();
  };
- try{go()}catch(e){dbg(e);rcStop('تعذّر التشغيل')}
+ RC.go=go;try{go()}catch(e){dbg(e);rcStop('تعذّر التشغيل')}
 }
 $('mrc').onclick=()=>{menuOn(false);RC.on?rcStop():rcStart()};
+$('rcfix').onclick=()=>{RC.fix=!RC.fix;$('rcfix').textContent=RC.fix?'🔊 عند الخطأ: يوقف ويسمّعك الصحيح':'🔇 عند الخطأ: تنبيه فقط'};
 $('rceye').onclick=()=>rcHide(!RC.hide);
 $('rcstop').onclick=()=>rcStop('توقّف — راجع الأخطاء أدناه');
 $('rcx').onclick=()=>{rcStop();rcClear();$('rcp').hidden=true};
