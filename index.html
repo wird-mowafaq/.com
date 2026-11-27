@@ -886,14 +886,19 @@ function rcAlign(exp,toks,as){
  for(let ti=0;ti<H.length;ti++){
   const h=H[ti];if(!h)continue;sk();if(p>=n)break;
   if(rcMatch(exp[p],h)){st[p]='ok';p++;continue}
-  /* إعادة الآية: يعود القارئ لبداية الآية الحالية أو السابقة فتُمسح أخطاؤها ويُحتسب التكرار */
+  /* إعادة الآية: يعود القارئ لبداية آية (الحالية أو السابقتين) أو لأي كلمة قريبة قبله فتُمسح أخطاء ما أعاده ويُحتسب التكرار */
   let q=-1;
-  const qc=as.filter(x=>x<=p).pop(),qp=as.filter(x=>x<qc).pop();
-  for(const c of [qc,qp]){
-   if(c===undefined||c>=p||exp[c]===''||!rcMatch(exp[c],h))continue;
+  {
+   const sts=as.filter(x=>x<p),cs=[];
+   sts.slice(-3).reverse().forEach(x=>cs.push(x));
+   for(let c=p-1;c>=Math.max(0,p-30);c--)if(!cs.includes(c))cs.push(c);
    let nx=ti+1;while(nx<H.length&&!H[nx])nx++;
-   if(nx<H.length&&(c+1>=n||rcMatch(exp[c+1],H[nx]))){q=c;break}
-   if(nx>=H.length){q=-2;break}   // آخر كلمة مسموعة: ننتظر الكلمة التالية قبل الحكم
+   for(const c of cs){
+    if(exp[c]===''||!rcMatch(exp[c],h))continue;
+    const isEnd=as.includes(c+1)||c+1>=n;   // آية من كلمة واحدة: لا كلمة تالية للتأكيد
+    if(nx>=H.length){if(isEnd&&as.includes(c)){q=c;break}q=-2;break}   // آخر كلمة مسموعة: ننتظر التالية
+    if(isEnd||c+1>=p||rcMatch(exp[c+1],H[nx])){q=c;break}
+   }
   }
   if(q===-2)break;
   if(q>=0){for(let i=q;i<p;i++){st[i]=undefined;rp.push(i)}for(let i=bad.length-1;i>=0;i--)if(bad[i].i>=q)bad.splice(i,1);p=q;reps++;st[p]='ok';p++;continue}
