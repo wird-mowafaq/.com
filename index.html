@@ -879,18 +879,30 @@ const rcNorm=t=>String(t||'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[أ�
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const rcMatch=(e,h)=>e===h||rcLev(e,h)<=Math.floor(Math.max(e.length,h.length)/4);
 /* يطابق الكلمات المسموعة مع المتوقعة بدءًا من p0: كلمة صحيحة، أو مبدّلة، أو متروكة (يُسمح بتجاوز كلمتين) */
-function rcAlign(exp,toks){
- const st=[],bad=[];let p=0;const n=exp.length;
+function rcAlign(exp,toks,as){
+ const st=[],bad=[],rp=[];let p=0,reps=0;const n=exp.length;as=as||[0];
  const sk=()=>{while(p<n&&exp[p]===''){st[p]='ok';p++}};
- for(const t of toks){
-  const h=rcNorm(t);if(!h)continue;sk();if(p>=n)break;
+ const H=toks.map(rcNorm);
+ for(let ti=0;ti<H.length;ti++){
+  const h=H[ti];if(!h)continue;sk();if(p>=n)break;
   if(rcMatch(exp[p],h)){st[p]='ok';p++;continue}
+  /* إعادة الآية: يعود القارئ لبداية الآية الحالية أو السابقة فتُمسح أخطاؤها ويُحتسب التكرار */
+  let q=-1;
+  const qc=as.filter(x=>x<=p).pop(),qp=as.filter(x=>x<qc).pop();
+  for(const c of [qc,qp]){
+   if(c===undefined||c>=p||exp[c]===''||!rcMatch(exp[c],h))continue;
+   let nx=ti+1;while(nx<H.length&&!H[nx])nx++;
+   if(nx<H.length&&(c+1>=n||rcMatch(exp[c+1],H[nx]))){q=c;break}
+   if(nx>=H.length){q=-2;break}   // آخر كلمة مسموعة: ننتظر الكلمة التالية قبل الحكم
+  }
+  if(q===-2)break;
+  if(q>=0){for(let i=q;i<p;i++){st[i]=undefined;rp.push(i)}for(let i=bad.length-1;i>=0;i--)if(bad[i].i>=q)bad.splice(i,1);p=q;reps++;st[p]='ok';p++;continue}
   let f=0;
-  for(let d=1;d<=2&&p+d<n;d++){if(exp[p+d]!==''&&rcMatch(exp[p+d],h)){for(let q=0;q<d;q++){st[p+q]='miss';bad.push({i:p+q,h:'(لم تُسمع)'})}st[p+d]='ok';p+=d+1;f=1;break}}
+  for(let d=1;d<=2&&p+d<n;d++){if(exp[p+d]!==''&&rcMatch(exp[p+d],h)){for(let k=0;k<d;k++){st[p+k]='miss';bad.push({i:p+k,h:'(لم تُسمع)'})}st[p+d]='ok';p+=d+1;f=1;break}}
   if(f)continue;
-  st[p]='bad';bad.push({i:p,h:t});p++;
+  st[p]='bad';bad.push({i:p,h:toks[ti]});p++;
  }
- sk();return{st,bad,p};
+ sk();return{st,bad,p,rp,reps};
 }
 function rcHide(on){RC.hide=on;$('mushaf').classList.toggle('rchide',on&&RC.on);$('rceye').textContent=on?'👁 إظهار المصحف':'🙈 إخفاء المصحف'}
 let rcAC=null;
@@ -907,26 +919,27 @@ async function rcIndex(){
   if(su.number!==1&&su.number!==9&&a.numberInSurah===1&&ws.length>4&&rcNorm(ws[0])==='بسم')ws=ws.slice(4);
   ws.forEach(w=>{norm.push(rcNorm(w));meta.push([su.number,a.numberInSurah])})}));
  RCI={norm,meta};return RCI}
+async function rcSearch(h){
+ const dn=words.map(w=>rcNorm(w.textContent)),c=rcFind(dn,h);
+ if(c.length)return c.reduce((b,x)=>Math.abs(x-wi)<Math.abs(b-wi)?x:b,c[0]);
+ const I=await rcIndex(),cc=rcFind(I.norm,h);if(!cc.length)return -1;
+ const cur=words[wi]?+words[wi].dataset.s:2;
+ const pick=cc.find(i=>I.meta[i][0]===cur)||cc[0];const [sn,an]=I.meta[pick];
+ await openAyah(sn,an);
+ const d2=words.map(w=>rcNorm(w.textContent)),st=words.findIndex(w=>+w.dataset.s===sn&&+w.dataset.a===an-1);
+ const c2=rcFind(d2,h,Math.max(0,st));return c2.length&&c2[0]-st<40?c2[0]:st}
 async function rcAnchor(){
  if(RC.anch||RC.busy)return;
  const all=RC.base.concat(RC.cur).map(rcNorm).filter(Boolean);
  let sk=0;if(all.length>=4&&BSMN.every((b,i)=>rcMatch(b,all[i])))sk=4;
- const h=all.slice(sk,sk+3);
- if(h.length<3)return;
+ if(all.length<sk+3)return;
  RC.busy=true;
  try{
   let idx=-1;
-  const dn=words.map(w=>rcNorm(w.textContent)),c=rcFind(dn,h);
-  if(c.length)idx=c.reduce((b,x)=>Math.abs(x-wi)<Math.abs(b-wi)?x:b,c[0]);
-  else{
-   const I=await rcIndex(),cc=rcFind(I.norm,h);
-   if(cc.length){
-    const cur=words[wi]?+words[wi].dataset.s:2;
-    const pick=cc.find(i=>I.meta[i][0]===cur)||cc[0];const [sn,an]=I.meta[pick];
-    await openAyah(sn,an);
-    const d2=words.map(w=>rcNorm(w.textContent)),st=words.findIndex(w=>+w.dataset.s===sn&&+w.dataset.a===an-1);
-    const c2=rcFind(d2,h,Math.max(0,st));idx=c2.length&&c2[0]-st<40?c2[0]:st;
-   }
+  /* نجرّب أول ثلاث كلمات، ثم نزيح نافذة البحث لتحمّل خطأ في أول القراءة */
+  for(let j=0;j<=3&&sk+j+3<=all.length&&idx<0;j++){
+   const f=await rcSearch(all.slice(sk+j,sk+j+3));
+   if(f>=0)idx=Math.max(0,f-j);
   }
   if(idx>=0){RC.p0=idx;RC.skip=sk;RC.anch=true;RC.max=0;document.querySelectorAll('.w.rk,.w.rw').forEach(w=>w.classList.remove('rk','rw'));RC.seen={};setWord(idx,true);$('rcs').textContent='🔴 تلاوتك من: '+words[idx].dataset.s+' / '+(+words[idx].dataset.a+1)}
   else if(all.length>=sk+9){RC.p0=wi;RC.skip=sk;RC.anch=true;$('rcs').textContent='🔴 لم أتعرّف على موضعك، أقارن من الكلمة المظلّلة'}
@@ -938,11 +951,12 @@ function rcRender(){
  if(!RC.anch){rcAnchor();return}
  const toks=RC.base.concat(RC.cur).slice(RC.skip);if(!words.length)return;
  const exp=[];for(let i=RC.p0;i<words.length&&exp.length<toks.length*2+12&&i<RC.p0+4000;i++)exp.push(rcNorm(words[i].textContent));
- const r=rcAlign(exp,toks);
+ const as=[];for(let i=0;i<exp.length;i++){const w=words[RC.p0+i],v=words[RC.p0+i-1];if(i===0||!v||v.dataset.a!==w.dataset.a||v.dataset.s!==w.dataset.s)as.push(i)}
+ const r=rcAlign(exp,toks,as);r.rp.forEach(i=>{delete RC.seen[i]});
  for(let i=0;i<Math.max(r.st.length,RC.max);i++){const w=words[RC.p0+i];if(!w)continue;const x=r.st[i];w.classList.toggle('rk',x==='ok');w.classList.toggle('rw',x==='bad'||x==='miss')}
  RC.max=r.st.length;RC.last=r;
  const ok=r.st.filter(x=>x==='ok').length,bd=r.bad.length;
- $('rcsum').innerHTML='✔ '+ar(ok)+' كلمة صحيحة · ✖ '+ar(bd)+' '+(bd===1?'خطأ':'أخطاء');
+ $('rcsum').innerHTML='✔ '+ar(ok)+' كلمة صحيحة · ✖ '+ar(bd)+' '+(bd===1?'خطأ':'أخطاء')+(r.reps?' · 🔁 إعادة '+ar(r.reps)+(r.reps===1?' مرة':' مرات'):'');
  const L=$('rcl');L.innerHTML='';
  r.bad.slice(-30).reverse().forEach(b=>{const w=words[RC.p0+b.i];if(!w)return;const d=document.createElement('div');d.innerHTML='المصحف: <i></i> ← سُمع: <b></b>';d.querySelector('i').textContent=w.textContent;d.querySelector('b').textContent=b.h;d.onclick=()=>setWord(RC.p0+b.i,true);L.append(d)});
  r.bad.forEach(b=>{if(RC.seen[b.i])return;if(b.i<r.p-1||RC.fin){RC.seen[b.i]=1;const w=words[RC.p0+b.i];if(w)rcAlert(w,b.h)}});
