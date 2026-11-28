@@ -877,6 +877,7 @@ $('mlisten').onclick=()=>{menuOn(false);$('listen').click()};
 const RC={on:false,p0:0,base:[],cur:[],rec:null,max:0,last:null,seen:{},fin:false,hide:true,at:null,anch:true,busy:false,skip:0,tries:0,hold:false,fix:true,au:null,go:null,paused:false,qa:0};
 const rcNorm=t=>String(t||'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ا/g,'').replace(/[^ء-ي]/g,'');
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const rcLoose=(e,h)=>e===h||rcLev(e,h)<=Math.max(1,Math.floor(Math.max(e.length,h.length)/3));
 const rcMatch=(e,h)=>e===h||rcLev(e,h)<=Math.floor(Math.max(e.length,h.length)/4);
 /* يطابق الكلمات المسموعة مع المتوقعة بدءًا من p0: كلمة صحيحة، أو مبدّلة، أو متروكة (يُسمح بتجاوز كلمتين) */
 function rcAlign(exp,toks,as){
@@ -892,12 +893,15 @@ function rcAlign(exp,toks,as){
    const sts=as.filter(x=>x<p),cs=[];
    sts.slice().reverse().forEach(x=>cs.push(x));
    for(let c=p-1;c>=Math.max(0,p-30);c--)if(!cs.includes(c))cs.push(c);
-   let nx=ti+1;while(nx<H.length&&!H[nx])nx++;
+   const rest=[];for(let j=ti;j<H.length&&rest.length<3;j++)if(H[j])rest.push(H[j]);
+   let best=0;
    for(const c of cs){
-    if(exp[c]===''||!rcMatch(exp[c],h))continue;
-    const isEnd=as.includes(c+1)||c+1>=n;   // آية من كلمة واحدة: لا كلمة تالية للتأكيد
-    if(nx>=H.length){if(isEnd&&as.includes(c)){q=c;break}q=-2;break}   // آخر كلمة مسموعة: ننتظر التالية
-    if(isEnd||c+1>=p||rcMatch(exp[c+1],H[nx])){q=c;break}
+    if(exp[c]===''||!rcLoose(exp[c],h))continue;
+    const isEnd=as.includes(c+1)||c+1>=n;
+    if(rest.length<2){if(isEnd&&as.includes(c)){q=c;break}q=-2;break}   // آخر كلمة مسموعة: ننتظر التالية قبل الحكم
+    let hit=1;for(let k=1;k<rest.length;k++)if(c+k<n&&exp[c+k]!==''&&rcLoose(exp[c+k],rest[k]))hit++;
+    const ok=isEnd||c+1>=p||(hit>=2&&hit>=rest.length-1);
+    if(ok&&hit>best){best=hit;q=c;if(hit>=rest.length)break}
    }
   }
   if(q===-2)break;
