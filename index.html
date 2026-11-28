@@ -345,7 +345,7 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
   </div>
 </main>
 <div id="rcal" hidden></div>
-<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">👁 إظهار المصحف</button><button id="rcstop" class="btn" type="button">⏹ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
+<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
 <section id="tafsir"><div class="in">
  <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استمع من هذه الآية</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
@@ -874,7 +874,7 @@ $('mhome').onclick=()=>{menuOn(false);$('back').click()};
 $('mlisten').onclick=()=>{menuOn(false);$('listen').click()};
 
 /* ===== تصحيح التلاوة: اقرأ بصوتك فيقارن الموقع ما سمعه بنص المصحف ويُظهر الأخطاء ===== */
-const RC={on:false,p0:0,base:[],cur:[],rec:null,max:0,last:null,seen:{},fin:false,hide:true,at:null,anch:true,busy:false,skip:0,tries:0,hold:false,fix:true,au:null,go:null};
+const RC={on:false,p0:0,base:[],cur:[],rec:null,max:0,last:null,seen:{},fin:false,hide:true,at:null,anch:true,busy:false,skip:0,tries:0,hold:false,fix:true,au:null,go:null,paused:false,qa:0};
 const rcNorm=t=>String(t||'').replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ا/g,'').replace(/[^ء-ي]/g,'');
 function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 const rcMatch=(e,h)=>e===h||rcLev(e,h)<=Math.floor(Math.max(e.length,h.length)/4);
@@ -890,7 +890,7 @@ function rcAlign(exp,toks,as){
   let q=-1;
   {
    const sts=as.filter(x=>x<p),cs=[];
-   sts.slice(-3).reverse().forEach(x=>cs.push(x));
+   sts.slice().reverse().forEach(x=>cs.push(x));
    for(let c=p-1;c>=Math.max(0,p-30);c--)if(!cs.includes(c))cs.push(c);
    let nx=ti+1;while(nx<H.length&&!H[nx])nx++;
    for(const c of cs){
@@ -909,7 +909,7 @@ function rcAlign(exp,toks,as){
  }
  sk();return{st,bad,p,rp,reps};
 }
-function rcHide(on){RC.hide=on;$('mushaf').classList.toggle('rchide',on&&RC.on);$('rceye').textContent=on?'👁 إظهار المصحف':'🙈 إخفاء المصحف'}
+function rcHide(on){RC.hide=on;$('mushaf').classList.toggle('rchide',on&&RC.on);$('rceye').textContent=on?'إظهار المصحف':'إخفاء المصحف'}
 let rcAC=null;
 function rcBeep(){try{rcAC=rcAC||new(window.AudioContext||window.webkitAudioContext)();const o=rcAC.createOscillator(),g=rcAC.createGain();o.frequency.value=330;g.gain.value=.15;o.connect(g);g.connect(rcAC.destination);o.start();o.stop(rcAC.currentTime+.18)}catch(e){dbg(e)}try{navigator.vibrate&&navigator.vibrate(180)}catch(e){dbg(e)}}
 function rcAlert(w,h){const a=$('rcal');a.innerHTML='⚠ خطأ — الصحيح: <b></b>'+(h&&h!=='(لم تُسمع)'?' · سُمع: <i></i>':' · لم تُقرأ');a.querySelector('b').textContent=w.textContent;const i=a.querySelector('i');if(i)i.textContent=h;a.hidden=false;clearTimeout(RC.at);RC.at=setTimeout(()=>{a.hidden=true},3500);rcBeep()}
@@ -957,12 +957,12 @@ function rcResume(qa,au){
  for(let i=qa;i<Math.min(words.length,RC.p0+RC.max+3);i++)words[i].classList.remove('rk','rw');
  RC.p0=qa;RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.skip=0;RC.fin=false;RC.anch=true;
  $('rcl').innerHTML='';$('rcsum').textContent='';rcHide(RC.hide);$('rcs').textContent='🔴 أعد قراءة الآية…';setWord(qa,true);
- try{RC.go&&RC.go()}catch(e){dbg(e)}
+ if(!RC.paused){try{RC.go&&RC.go()}catch(e){dbg(e)}}
 }
 function rcCorrect(ai){
  const w=words[ai];if(!w||RC.hold)return;
  const sn=+w.dataset.s,an=+w.dataset.a+1,qa=words.findIndex(x=>x.dataset.s===w.dataset.s&&x.dataset.a===w.dataset.a);
- RC.hold=true;const old=RC.rec;RC.rec=null;try{old&&old.stop()}catch(e){dbg(e)}
+ RC.qa=qa;RC.hold=true;const old=RC.rec;RC.rec=null;try{old&&old.stop()}catch(e){dbg(e)}
  $('mushaf').classList.remove('rchide');$('rcs').textContent='⏸ توقّف — استمع للقراءة الصحيحة…';
  let r=null;try{r=cr();if(r.t!=='a')r=RECITERS.find(x=>x.t==='a')||r}catch(e){dbg(e)}
  const au=new Audio(r?`https://everyayah.com/data/${r.src}/${pad(sn,3)+pad(an,3)}.mp3`:'');RC.au=au;
@@ -985,12 +985,12 @@ function rcRender(){
  r.bad.forEach(b=>{if(RC.seen[b.i])return;if(b.i<r.p-1||RC.fin){RC.seen[b.i]=1;const w=words[RC.p0+b.i];if(w){rcAlert(w,b.h);if(RC.fix&&!RC.hold)rcCorrect(RC.p0+b.i)}}});
  if(r.p>0)setWord(RC.p0+Math.min(r.p,exp.length-1),true);
 }
-function rcStop(msg){RC.on=false;RC.hold=false;try{if(RC.au){const a=RC.au;RC.au=null;a.pause()}}catch(e){dbg(e)}$('mushaf').classList.remove('rchide');try{RC.rec&&RC.rec.stop()}catch(e){dbg(e)}RC.rec=null;$('rcs').textContent=msg||'توقّف';$('mrc').textContent='🎙 تصحيح التلاوة (اقرأ وأصحّح لك)'}
+function rcStop(msg){RC.on=false;RC.hold=false;RC.paused=false;$('rcstop').textContent='▶ تشغيل';try{if(RC.au){const a=RC.au;RC.au=null;a.pause()}}catch(e){dbg(e)}$('mushaf').classList.remove('rchide');try{RC.rec&&RC.rec.stop()}catch(e){dbg(e)}RC.rec=null;$('rcs').textContent=msg||'توقّف';$('mrc').textContent='🎙 تصحيح التلاوة (اقرأ وأصحّح لك)'}
 function rcStart(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){banner('متصفحك لا يدعم التعرف على الصوت. جرّب Chrome أو Edge.');return}
  if(!words.length){banner('افتح سورة أولًا ثم اضغط على الكلمة التي ستبدأ منها');return}
- rcClear();RC.p0=wi;RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.fin=false;RC.anch=false;RC.busy=false;RC.skip=0;RC.on=true;rcHide(RC.hide);
+ $('rcstop').textContent='⏸ إيقاف';RC.paused=false;rcClear();RC.p0=wi;RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.fin=false;RC.anch=false;RC.busy=false;RC.skip=0;RC.on=true;rcHide(RC.hide);
  $('rcp').hidden=false;$('rcs').textContent='🔴 اقرأ الآن من أي آية… سينتقل إلى موضعك';$('mrc').textContent='⏹ إيقاف تصحيح التلاوة';
  const go=()=>{
   const r=new SR();RC.rec=r;r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
@@ -1007,7 +1007,27 @@ function rcStart(){
 $('mrc').onclick=()=>{menuOn(false);RC.on?rcStop():rcStart()};
 $('rcfix').onclick=()=>{RC.fix=!RC.fix;$('rcfix').textContent=RC.fix?'🔊 عند الخطأ: يوقف ويسمّعك الصحيح':'🔇 عند الخطأ: تنبيه فقط'};
 $('rceye').onclick=()=>rcHide(!RC.hide);
-$('rcstop').onclick=()=>rcStop('توقّف — راجع الأخطاء أدناه');
+function rcPause(){
+ if(!RC.on||RC.paused)return;RC.paused=true;RC.hold=true;
+ const old=RC.rec;RC.rec=null;try{old&&old.stop()}catch(e){dbg(e)}
+ RC.base=RC.base.concat(RC.cur);RC.cur=[];
+ if(RC.au){const a=RC.au;try{a.pause()}catch(e){dbg(e)}rcResume(RC.qa,a)}
+ RC.hold=true;$('rcs').textContent='⏸ متوقّف مؤقتًا';$('rcstop').textContent='▶ تشغيل'}
+function rcPlay(){
+ if(!RC.on||!RC.paused)return;RC.paused=false;RC.hold=false;
+ $('rcs').textContent='🔴 تابع القراءة…';$('rcstop').textContent='⏸ إيقاف';
+ try{RC.go&&RC.go()}catch(e){dbg(e)}}
+function rcRestart(){
+ if(!RC.on)return;
+ const old=RC.rec;RC.rec=null;try{old&&old.stop()}catch(e){dbg(e)}
+ if(RC.au){try{RC.au.pause()}catch(e){dbg(e)}RC.au=null}
+ for(let i=RC.p0;i<Math.min(words.length,RC.p0+RC.max+3);i++)words[i].classList.remove('rk','rw');
+ RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.skip=0;RC.fin=false;RC.hold=RC.paused;
+ $('rcl').innerHTML='';$('rcsum').textContent='';$('rcal').hidden=true;rcHide(RC.hide);setWord(RC.p0,true);
+ $('rcs').textContent=RC.paused?'⏸ متوقّف مؤقتًا':'🔴 اقرأ من البداية…';
+ if(!RC.paused){try{RC.go&&RC.go()}catch(e){dbg(e)}}}
+$('rcrst').onclick=rcRestart;
+$('rcstop').onclick=()=>{if(!RC.on){rcStart();return}RC.paused?rcPlay():rcPause()};
 $('rcx').onclick=()=>{rcStop();rcClear();$('rcp').hidden=true};
 $('jzsel').add(new Option('الانتقال إلى جزء…',''));for(let j=1;j<=30;j++)$('jzsel').add(new Option('الجزء '+ar(j),j));
 $('hzsel').add(new Option('الانتقال إلى حزب…',''));for(let h=1;h<=60;h++)$('hzsel').add(new Option('الحزب '+ar(h),h));
