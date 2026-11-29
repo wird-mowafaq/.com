@@ -1085,7 +1085,7 @@ async function tjSend(){
   if(res.status===401||res.status===403)throw new Error('هذه الميزة للمالك فقط، سجّل دخول المالك');
   const j=await res.json().catch(()=>({}));if(!res.ok||j.error)throw new Error(j.error||('خطأ '+res.status));
   tjShow(j,qa,list.length);tjStatus('تم التحليل');
- }catch(e){dbg(e);tjStatus('تعذّر: '+(e.name==='AbortError'?'انتهت مهلة التحليل':e.message))}
+ }catch(e){dbg(e);tjStatus('تعذّر: '+(e.name==='AbortError'?'انتهت مهلة التحليل':(e instanceof TypeError?'لا يمكن الوصول إلى دالة tajweed في Supabase — غالبًا لم تُنشر بهذا الاسم بعد، أو لا يوجد إنترنت':e.message)))}
  TJ.busy=false;
 }
 function tjShow(j,qa,len){
