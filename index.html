@@ -148,6 +148,13 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
 .rbar input[type=range]{flex:1;min-width:120px;padding:0}
 .w{border-radius:5px;padding:0 1px}
 .w.rk{color:#6fd88a}
+.w.tjw{background:rgba(255,167,38,.3);text-decoration:underline wavy #ffa726;text-underline-offset:5px}
+#tjp{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:10px 14px 12px;max-height:50vh;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+#tjp[hidden]{display:none}#tjp .rch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#tjp .rch b{flex:1 1 auto}
+#tjp select{height:36px;border-radius:8px;background:rgba(255,255,255,.08);color:inherit;border:1px solid var(--line);padding:0 6px}
+#tjs{font-size:.85rem;color:#ffd27a}#tjsum{margin:6px 0;font-size:.95rem}
+#tjl div{padding:7px 9px;margin:5px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:.93rem}
+#tjl div b{color:#ffa726}#tjl div.e b{color:#ff7b78}
 .w.rw{background:rgba(229,57,53,.28);text-decoration:underline wavy #e53935;text-underline-offset:5px}
 #rcp{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:10px 14px 12px;max-height:44vh;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
 #rcp[hidden]{display:none}
@@ -339,11 +346,15 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
   <div id="mmenu" hidden>
    <button id="mhome" type="button">🏠 الشاشة الرئيسية</button>
    <button id="mlisten" type="button">🎧 استماع بملء الشاشة</button>
+   <button id="mtj" type="button" hidden>🎓 مستمع التجويد (للمالك)</button>
    <button id="mrc" type="button">🎙 تصحيح التلاوة (اقرأ وأصحّح لك)</button>
    <select id="jzsel" aria-label="الانتقال إلى جزء"></select>
    <select id="hzsel" aria-label="الانتقال إلى حزب"></select>
   </div>
 </main>
+<div id="tjp" hidden><div class="rch"><b>🎓 مستمع التجويد <small>(للمالك)</small></b><span id="tjs"></span><button id="tjx" class="btn x" type="button" aria-label="إغلاق">✕</button></div>
+ <div class="rch"><label>عدد الآيات <select id="tjn"><option>1</option><option>2</option><option>3</option><option>5</option></select></label><button id="tjrec" class="btn" type="button">⏺ ابدأ التسجيل</button></div>
+ <div id="tjsum"></div><div id="tjl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">انقر كلمة في المصحف لتحديد الآية، ثم سجّل تلاوتها. التحليل آلي إرشادي وقد يخطئ، وليس بديلًا عن معلّم متقن.</p></div>
 <div id="rcal" hidden></div>
 <div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
@@ -1031,6 +1042,67 @@ function rcRestart(){
  $('rcs').textContent=RC.paused?'⏸ متوقّف مؤقتًا':'🔴 اقرأ من البداية…';
  if(!RC.paused){try{RC.go&&RC.go()}catch(e){dbg(e)}}}
 $('rcrst').onclick=rcRestart;
+
+/* ===== مستمع التجويد (للمالك فقط): تسجيل صوتك وتحليله عبر دالة Supabase المحميّة ===== */
+const TJ={rec:null,chunks:[],stream:null,on:false,timer:null,busy:false};
+const tjOwner=()=>{try{return typeof isOwner==='function'&&isOwner()}catch(e){return false}};
+$('mdots').addEventListener('click',()=>{$('mtj').hidden=!tjOwner()});
+function tjClear(){document.querySelectorAll('.w.tjw').forEach(w=>w.classList.remove('tjw'));$('tjl').innerHTML='';$('tjsum').textContent=''}
+/* يحوّل التسجيل إلى WAV أحادي 16kHz ليقبله الذكاء الاصطناعي في كل المتصفحات */
+async function tjWav(blob){
+ const ac=new (window.AudioContext||window.webkitAudioContext)();
+ const buf=await ac.decodeAudioData(await blob.arrayBuffer());try{ac.close()}catch(e){dbg(e)}
+ const sr=16000,oc=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*sr)),sr),src=oc.createBufferSource();
+ src.buffer=buf;src.connect(oc.destination);src.start();
+ const d=(await oc.startRendering()).getChannelData(0),out=new DataView(new ArrayBuffer(44+d.length*2));
+ const w=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');out.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,d.length*2,true);
+ for(let i=0;i<d.length;i++){const v=Math.max(-1,Math.min(1,d[i]));out.setInt16(44+i*2,v<0?v*0x8000:v*0x7fff,true)}
+ return new Blob([out.buffer],{type:'audio/wav'})}
+const tjB64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+function tjStatus(t){$('tjs').textContent=t}
+async function tjStart(){
+ if(!tjOwner()){banner('هذه الميزة للمالك فقط، سجّل دخول المالك أولًا');return}
+ if(!words.length){banner('افتح سورة واضغط على الكلمة التي ستبدأ منها');return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){banner('متصفحك لا يدعم التسجيل الصوتي');return}
+ try{TJ.stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dbg(e);banner('اسمح للموقع باستخدام الميكروفون');return}
+ tjClear();TJ.chunks=[];const r=new MediaRecorder(TJ.stream);TJ.rec=r;
+ r.ondataavailable=e=>{if(e.data&&e.data.size)TJ.chunks.push(e.data)};
+ r.onstop=()=>tjSend();r.start();TJ.on=true;$('tjrec').textContent='⏹ إيقاف وتحليل';tjStatus('🔴 اقرأ الآن…');
+ TJ.timer=setTimeout(()=>{if(TJ.on)tjStop()},90000);
+}
+function tjStop(){if(!TJ.on)return;TJ.on=false;clearTimeout(TJ.timer);$('tjrec').textContent='⏺ ابدأ التسجيل';tjStatus('جارٍ التحليل…');try{TJ.rec.stop()}catch(e){dbg(e)}try{TJ.stream&&TJ.stream.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}
+async function tjSend(){
+ if(TJ.busy)return;TJ.busy=true;
+ try{
+  const n=+$('tjn').value||1,w0=words[wi],qa=words.findIndex(x=>x.dataset.s===w0.dataset.s&&x.dataset.a===w0.dataset.a);
+  const a0=+w0.dataset.a,list=[];for(let i=qa;i<words.length;i++){const w=words[i];if(w.dataset.s!==w0.dataset.s||+w.dataset.a>=a0+n)break;list.push(w.textContent)}
+  const blob=await tjWav(new Blob(TJ.chunks,{type:(TJ.rec&&TJ.rec.mimeType)||'audio/webm'}));
+  if(blob.size<4000)throw new Error('التسجيل قصير جدًا');
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);
+  let res;try{res=await fetch(SB_URL+'/functions/v1/tajweed',{method:'POST',headers:jh(),signal:ctl.signal,body:JSON.stringify({words:list,surah:+w0.dataset.s,ayah:a0+1,count:n,mime:'audio/wav',audio:await tjB64(blob)})})}finally{clearTimeout(to)}
+  if(res.status===404)throw new Error('دالة التجويد غير منشورة بعد في Supabase (راجع خطوات الإعداد)');
+  if(res.status===401||res.status===403)throw new Error('هذه الميزة للمالك فقط، سجّل دخول المالك');
+  const j=await res.json().catch(()=>({}));if(!res.ok||j.error)throw new Error(j.error||('خطأ '+res.status));
+  tjShow(j,qa,list.length);tjStatus('تم التحليل');
+ }catch(e){dbg(e);tjStatus('تعذّر: '+(e.name==='AbortError'?'انتهت مهلة التحليل':e.message))}
+ TJ.busy=false;
+}
+function tjShow(j,qa,len){
+ const it=Array.isArray(j.items)?j.items:[];
+ $('tjsum').textContent=(j.summary||'')+(typeof j.score==='number'?' · التقدير: '+j.score+'/100':'');
+ const L=$('tjl');L.innerHTML='';
+ if(!it.length){const d=document.createElement('div');d.textContent='لم تُرصد ملاحظات تجويدية 👏';L.append(d)}
+ it.forEach(x=>{const i=Math.floor(+x.word_index);const w=i>=0&&i<len?words[qa+i]:null;if(w)w.classList.add('tjw');
+  const d=document.createElement('div');if(x.severity==='خطأ')d.className='e';
+  d.innerHTML='<b></b> — <span></span> <small></small>';d.querySelector('b').textContent=(x.word||(w?w.textContent:'')||'')+' ('+(x.rule||'ملاحظة')+')';
+  d.querySelector('span').textContent=x.note||'';d.querySelector('small').textContent=x.severity?'['+x.severity+']':'';
+  if(w)d.onclick=()=>setWord(qa+i,true);L.append(d)});
+ const f=words[qa+(it.find(x=>x&&x.word_index>=0)||{word_index:0}).word_index];if(f)setWord(words.indexOf(f),true);
+}
+$('mtj').onclick=()=>{menuOn(false);if(!tjOwner()){banner('هذه الميزة للمالك فقط');return}$('tjp').hidden=false;tjStatus('اضغط كلمة في المصحف ثم ابدأ التسجيل')};
+$('tjrec').onclick=()=>TJ.on?tjStop():tjStart();
+$('tjx').onclick=()=>{if(TJ.on){TJ.on=false;clearTimeout(TJ.timer);try{TJ.rec.onstop=null;TJ.rec.stop();TJ.stream&&TJ.stream.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}tjClear();$('tjrec').textContent='⏺ ابدأ التسجيل';$('tjp').hidden=true};
 $('rcstop').onclick=()=>{if(!RC.on){rcStart();return}RC.paused?rcPlay():rcPause()};
 $('rcx').onclick=()=>{rcStop();rcClear();$('rcp').hidden=true};
 $('jzsel').add(new Option('الانتقال إلى جزء…',''));for(let j=1;j<=30;j++)$('jzsel').add(new Option('الجزء '+ar(j),j));
