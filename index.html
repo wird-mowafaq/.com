@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co https://api.alquran.cloud https://api.quran.com https://everyayah.com https://mp3quran.net https://*.mp3quran.net https://api.aladhan.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co https://api.alquran.cloud https://api.quran.com https://everyayah.com https://mp3quran.net https://*.mp3quran.net https://api.aladhan.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://wird-mowafaq.github.io/.com/">
 <meta name="theme-color" content="#0e2623">
@@ -354,6 +354,7 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
 </main>
 <div id="tjp" hidden><div class="rch"><b>🎓 مستمع التجويد <small>(للمالك)</small></b><span id="tjs"></span><button id="tjx" class="btn x" type="button" aria-label="إغلاق">✕</button></div>
  <div class="rch"><label>عدد الآيات <select id="tjn"><option>1</option><option>2</option><option>3</option><option>5</option></select></label><button id="tjrec" class="btn" type="button">⏺ ابدأ التسجيل</button></div>
+ <div id="tjkb" class="rch"><input id="tjkey" type="password" autocomplete="off" placeholder="مفتاح Gemini — يُحفظ على جهازك فقط" style="flex:1;min-width:0;height:36px;border-radius:8px;background:rgba(255,255,255,.08);color:inherit;border:1px solid var(--line);padding:0 8px"><button id="tjsave" class="btn" type="button">حفظ المفتاح</button></div>
  <div id="tjsum"></div><div id="tjl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">انقر كلمة في المصحف لتحديد الآية، ثم سجّل تلاوتها. التحليل آلي إرشادي وقد يخطئ، وليس بديلًا عن معلّم متقن.</p></div>
 <div id="rcal" hidden></div>
 <div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
@@ -1072,6 +1073,33 @@ async function tjStart(){
  TJ.timer=setTimeout(()=>{if(TJ.on)tjStop()},90000);
 }
 function tjStop(){if(!TJ.on)return;TJ.on=false;clearTimeout(TJ.timer);$('tjrec').textContent='⏺ ابدأ التسجيل';tjStatus('جارٍ التحليل…');try{TJ.rec.stop()}catch(e){dbg(e)}try{TJ.stream&&TJ.stream.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}
+const tjKey=()=>{try{return localStorage.getItem('tjkey')||''}catch(e){return ''}};
+function tjPrompt(list,surah,ayah){
+ return `أنت معلّم تجويد متخصص. استمع إلى التلاوة المرفقة وقارنها بنص الآيات التالية (سورة ${surah} من الآية ${ayah}، الكلمات مرقّمة من الصفر):
+${list.map((w,i)=>i+': '+w).join('\n')}
+
+المطلوب: حدّد فقط ما تسمعه فعلًا من أخطاء في أحكام التجويد (المدود ومقدارها، الغنة، الإخفاء، الإدغام، الإقلاب، القلقلة، التفخيم والترقيق، الوقف والابتداء، صفات الحروف ومخارجها) أو في ألفاظ الكلمات وحركاتها.
+- لا تخترع أخطاء. إن لم تكن متأكدًا فاذكرها بدرجة "تنبيه" لا "خطأ"، وإن كانت التلاوة سليمة فأرجع قائمة فارغة.
+- word_index هو رقم الكلمة من القائمة أعلاه.
+أرجع JSON فقط بهذا الشكل:
+{"summary":"جملة قصيرة بالعربية","score":0-100,"items":[{"word_index":0,"word":"الكلمة","rule":"اسم الحكم","note":"ما الخطأ وكيف يُصحَّح","severity":"خطأ أو تنبيه"}]}`}
+/* اتصال مباشر بـ Gemini بمفتاح المالك المحفوظ على جهازه فقط (لا خادم وسيط) */
+async function tjGemini(key,list,surah,ayah,b64){
+ const body=JSON.stringify({contents:[{parts:[{text:tjPrompt(list,surah,ayah)},{inline_data:{mime_type:'audio/wav',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
+ let last='';
+ for(const m of ['gemini-2.5-flash','gemini-flash-latest']){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);let r;
+  try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body})}finally{clearTimeout(to)}
+  if(r.status===404){last='النموذج '+m+' غير متاح';continue}
+  if(r.status===400||r.status===403){const e=await r.json().catch(()=>({}));throw new Error('رفض Gemini الطلب: '+((e.error&&e.error.message)||r.status).toString().slice(0,140))}
+  if(r.status===429)throw new Error('تجاوزتَ حدّ الاستخدام المجاني لـ Gemini، حاول بعد قليل');
+  if(!r.ok)throw new Error('خطأ من Gemini ('+r.status+')');
+  const g=await r.json(),parts=(((g.candidates||[])[0]||{}).content||{}).parts;
+  const t=(parts||[]).map(p=>p.text||'').join('').replace(/^```json\s*|```$/g,'').trim();
+  let o;try{o=JSON.parse(t)}catch(e){throw new Error('تعذّر فهم ردّ Gemini، أعد المحاولة')}
+  o.items=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&Number.isInteger(x.word_index)&&x.word_index>=0&&x.word_index<list.length);
+  return o}
+ throw new Error(last||'تعذّر الوصول إلى Gemini')}
 async function tjSend(){
  if(TJ.busy)return;TJ.busy=true;
  try{
@@ -1079,13 +1107,10 @@ async function tjSend(){
   const a0=+w0.dataset.a,list=[];for(let i=qa;i<words.length;i++){const w=words[i];if(w.dataset.s!==w0.dataset.s||+w.dataset.a>=a0+n)break;list.push(w.textContent)}
   const blob=await tjWav(new Blob(TJ.chunks,{type:(TJ.rec&&TJ.rec.mimeType)||'audio/webm'}));
   if(blob.size<4000)throw new Error('التسجيل قصير جدًا');
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);
-  let res;try{res=await fetch(SB_URL+'/functions/v1/tajweed',{method:'POST',headers:jh(),signal:ctl.signal,body:JSON.stringify({words:list,surah:+w0.dataset.s,ayah:a0+1,count:n,mime:'audio/wav',audio:await tjB64(blob)})})}finally{clearTimeout(to)}
-  if(res.status===404)throw new Error('دالة التجويد غير منشورة بعد في Supabase (راجع خطوات الإعداد)');
-  if(res.status===401||res.status===403)throw new Error('هذه الميزة للمالك فقط، سجّل دخول المالك');
-  const j=await res.json().catch(()=>({}));if(!res.ok||j.error)throw new Error(j.error||('خطأ '+res.status));
+  const key=tjKey();if(!key)throw new Error('الصق مفتاح Gemini أولًا في الخانة أعلاه');
+  const j=await tjGemini(key,list,+w0.dataset.s,a0+1,await tjB64(blob));
   tjShow(j,qa,list.length);tjStatus('تم التحليل');
- }catch(e){dbg(e);tjStatus('تعذّر: '+(e.name==='AbortError'?'انتهت مهلة التحليل':(e instanceof TypeError?'لا يمكن الوصول إلى دالة tajweed في Supabase — غالبًا لم تُنشر بهذا الاسم بعد، أو لا يوجد إنترنت':e.message)))}
+ }catch(e){dbg(e);if(/^رفض Gemini/.test(e.message)){try{localStorage.removeItem('tjkey')}catch(_){}tjKeyUI()}tjStatus('تعذّر: '+(e.name==='AbortError'?'انتهت مهلة التحليل':(e instanceof TypeError?'لا يمكن الوصول إلى دالة tajweed في Supabase — غالبًا لم تُنشر بهذا الاسم بعد، أو لا يوجد إنترنت':e.message)))}
  TJ.busy=false;
 }
 function tjShow(j,qa,len){
@@ -1100,8 +1125,10 @@ function tjShow(j,qa,len){
   if(w)d.onclick=()=>setWord(qa+i,true);L.append(d)});
  const f=words[qa+(it.find(x=>x&&x.word_index>=0)||{word_index:0}).word_index];if(f)setWord(words.indexOf(f),true);
 }
-$('mtj').onclick=()=>{menuOn(false);if(!tjOwner()){banner('هذه الميزة للمالك فقط');return}$('tjp').hidden=false;tjStatus('اضغط كلمة في المصحف ثم ابدأ التسجيل')};
-$('tjrec').onclick=()=>TJ.on?tjStop():tjStart();
+$('mtj').onclick=()=>{menuOn(false);if(!tjOwner()){banner('هذه الميزة للمالك فقط');return}$('tjp').hidden=false;tjKeyUI();tjStatus(tjKey()?'اضغط كلمة في المصحف ثم ابدأ التسجيل':'الصق مفتاح Gemini أولًا')};
+function tjKeyUI(){const has=!!tjKey();$('tjkb').style.display=has?'none':'flex';$('tjkey').value=''}
+$('tjsave').onclick=()=>{const v=$('tjkey').value.trim();if(v.length<20){tjStatus('المفتاح غير صحيح');return}try{localStorage.setItem('tjkey',v)}catch(e){dbg(e);tjStatus('تعذّر حفظ المفتاح في هذا المتصفح');return}tjKeyUI();tjStatus('حُفظ المفتاح. اضغط كلمة ثم ابدأ التسجيل')};
+$('tjrec').onclick=()=>{if(!tjKey()){tjStatus('الصق مفتاح Gemini أولًا');$('tjkey').focus();return}TJ.on?tjStop():tjStart()};
 $('tjx').onclick=()=>{if(TJ.on){TJ.on=false;clearTimeout(TJ.timer);try{TJ.rec.onstop=null;TJ.rec.stop();TJ.stream&&TJ.stream.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}tjClear();$('tjrec').textContent='⏺ ابدأ التسجيل';$('tjp').hidden=true};
 $('rcstop').onclick=()=>{if(!RC.on){rcStart();return}RC.paused?rcPlay():rcPause()};
 $('rcx').onclick=()=>{rcStop();rcClear();$('rcp').hidden=true};
