@@ -1086,25 +1086,36 @@ ${list.map((w,i)=>i+': '+w).join('\n')}
 /* اتصال مباشر بـ Gemini بمفتاح المالك المحفوظ على جهازه فقط (لا خادم وسيط) */
 async function tjGemini(key,list,surah,ayah,b64){
  const body=JSON.stringify({contents:[{parts:[{text:tjPrompt(list,surah,ayah)},{inline_data:{mime_type:'audio/wav',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
- let last='';
- /* يجرّب النماذج بالترتيب؛ وإن كان أحدها مشغولًا (503/500) أو غير متاح (404) أو بلغ حدّه (429) ينتقل لما بعده */
- for(const m of ['gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite']){
+ const fails=[];
+ /* يجرّب النماذج المتاحة لمفتاحك من الأحدث؛ وإن كان أحدها مشغولًا (503) أو غير متاح (404) أو بلغ حدّه (429) ينتقل لما بعده */
+ for(const m of await tjModels(key)){
   for(let t=0;t<2;t++){
    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);let r;
    try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body})}finally{clearTimeout(to)}
    if(r.status===503&&t===0){tjStatus('Gemini مشغول، أعيد المحاولة…');await new Promise(k=>setTimeout(k,1500));continue}
-   if(r.status===404){last='النموذج '+m+' غير متاح';break}
-   if(r.status===429){last='تجاوزتَ حدّ الاستخدام المجاني لـ Gemini، حاول بعد قليل';break}
-   if(r.status>=500){last='خدمة Gemini مشغولة حاليًا ('+r.status+')، حاول بعد قليل';break}
+   if(r.status===404||r.status===429||r.status>=500){fails.push(m+' ('+r.status+')');break}
    if(r.status===400||r.status===403){const e=await r.json().catch(()=>({}));throw new Error('رفض Gemini الطلب: '+((e.error&&e.error.message)||r.status).toString().slice(0,140))}
    if(!r.ok)throw new Error('خطأ من Gemini ('+r.status+')');
    const g=await r.json(),parts=(((g.candidates||[])[0]||{}).content||{}).parts;
    const tx=(parts||[]).map(p=>p.text||'').join('').replace(/^```json\s*|```$/g,'').trim();
-   let o;try{o=JSON.parse(tx)}catch(e){last='تعذّر فهم ردّ Gemini، أعد المحاولة';break}
+   let o;try{o=JSON.parse(tx)}catch(e){fails.push(m+' (ردّ غير مفهوم)');break}
    o.items=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&Number.isInteger(x.word_index)&&x.word_index>=0&&x.word_index<list.length);
    return o}
  }
- throw new Error(last||'تعذّر الوصول إلى Gemini')}
+ throw new Error('جُرّبت النماذج: '+(fails.join('، ')||'لا نماذج')+' — حاول بعد قليل')}
+/* يسأل Google عن النماذج المتاحة لهذا المفتاح ويرتّب نماذج flash من الأحدث إلى الأقدم */
+let TJM=null;
+async function tjModels(key){
+ if(TJM&&TJM.length)return TJM;
+ let out=[];
+ try{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});
+  if(r.ok){const j=await r.json();
+   out=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)&&!/(tts|image|live|embed|audio|robotics|computer|thinking-exp|learnlm|8b)/i.test(m.name))
+    .map(m=>{const n=m.name.replace(/^models\//,''),v=(n.match(/(\d+(?:\.\d+)?)/)||[0,0])[1];return{n,v:parseFloat(v)||0,pre:/(preview|exp)/i.test(n)?1:0,lite:/lite/i.test(n)?1:0,lat:/latest/i.test(n)?1:0}})
+    .sort((a,b)=>b.v-a.v||a.pre-b.pre||a.lite-b.lite||b.lat-a.lat).map(x=>x.n).slice(0,4)}
+ }catch(e){dbg(e)}
+ TJM=out.length?out:['gemini-flash-latest'];return TJM}
 async function tjSend(){
  if(TJ.busy)return;TJ.busy=true;
  try{
