@@ -3,6 +3,9 @@
 -- لا تشغّل staff-device-lock.sql: الموقع الحالي لا يدعمه وسيُقفل دخولك.
 
 alter table public.staff add column if not exists sid text;
+alter table public.staff add column if not exists up boolean default true;
+alter table public.staff add column if not exists del boolean default false;
+alter table public.staff add column if not exists stats boolean default false;
 
 -- الصلاحيات تعمل فقط من آخر جلسة دخلت بالحساب
 create or replace function public.session_ok() returns boolean language sql stable security definer set search_path=public as $$
@@ -16,9 +19,6 @@ create or replace function public.me_role() returns text language sql stable sec
  select role from staff where email=auth.jwt()->>'email' and session_ok()$$;
 create or replace function public.me_can(p text) returns boolean language sql stable security definer set search_path=public as $$
  select coalesce((select role='owner' or (p='up' and up) or (p='del' and del) or (p='stats' and stats)
-                  from staff where email=auth.jwt()->>'email' and session_ok()),false)$$;
-create or replace function public.me_list(lid bigint) returns boolean language sql stable security definer set search_path=public as $$
- select coalesce(lid is not null and (select role='owner' or (up and exists(select 1 from bg_allow a where a.list_id=lid and a.email=staff.email))
                   from staff where email=auth.jwt()->>'email' and session_ok()),false)$$;
 
 -- الأدمن يرفع فقط إلى قائمة اختار المالك اسمه فيها (القوائم محفوظة كصف @@meta لا يكتبه إلا المالك)
