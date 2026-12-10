@@ -417,6 +417,13 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
     <p id="aupnote" class="ld" hidden>لم يُسمح لك بالرفع في أي قائمة بعد. اطلب من المالك أن يسمح لك.</p>
      <div id="aupbox"><select id="aupl" aria-label="رفع إلى قائمة"></select><input id="aup" aria-label="صلاحية الرفع" type="file" multiple accept="video/*,image/*,.jfif"><div id="aupinfo" class="ld" style="padding:4px 0;font-size:.85rem"></div><div id="aprog"><i></i></div><button id="abtnup" class="btn">⬆ رفع الخلفيات (صور وفيديوهات — بلا حد)</button></div>
    </div>
+   <div id="amail" hidden>
+    <h3>✉️ البريد بين المالك والأدمن</h3>
+    <select id="amto" aria-label="اختر الأدمن"></select>
+    <div id="amlist" style="max-height:220px;overflow:auto"></div>
+    <input id="ambody" maxlength="1000" placeholder="اكتب رسالتك…" aria-label="نص الرسالة">
+    <button id="amsend" class="btn" type="button">إرسال</button>
+   </div>
    <div id="astaffbox" hidden>
     <h3>الأدمن</h3><div id="astaff"></div>
     <input id="sname" aria-label="اسم الأدمن الجديد" placeholder="اسم الأدمن الجديد">
@@ -1603,7 +1610,7 @@ const mailOld=async c=>'u'+(await sha(c)).slice(0,24)+'@staff.nur';
 const mail=async c=>'v'+(await KDF(c,'wird-staff-v2')).slice(0,28)+'@staff.nur';
 /* تهدئة محاولات الدخول من جهة العميل (الحماية الحقيقية تبقى في Supabase) */
 function lockLeft(k){try{const t=+localStorage.getItem('lk_'+k)||0;return Math.max(0,t-Date.now())}catch(e){return 0}}
-function failHit(k){try{const n=(+localStorage.getItem('fc_'+k)||0)+1;if(n>=5){localStorage.setItem('lk_'+k,String(Date.now()+60000));localStorage.setItem('fc_'+k,'0')}else localStorage.setItem('fc_'+k,String(n))}catch(e){dbg(e)}}
+function failHit(k){try{const n=(+localStorage.getItem('fc_'+k)||0)+1;if(n>=4){localStorage.setItem('lk_'+k,String(Date.now()+900000));localStorage.setItem('fc_'+k,'0')}else localStorage.setItem('fc_'+k,String(n))}catch(e){dbg(e)}}
 function failClear(k){try{localStorage.removeItem('fc_'+k)}catch(e){dbg(e)}}
 async function signIn(code){
  const lk=lockLeft('staff');if(lk)throw new Error('محاولات كثيرة، انتظر '+Math.ceil(lk/1000)+' ثانية');
@@ -1619,6 +1626,7 @@ async function signIn(code){
   throw new Error('تعذّر الدخول بهذا الكود');
  }
  failClear('staff');saveSess(j,email);
+ await api('/rest/v1/rpc/claim_session',{method:'POST',body:'{}'}).catch(dbg);
 }
 async function fresh(){
  if(!sess)return false;
@@ -1875,8 +1883,38 @@ async function enter(){
  let why='';
  try{const a=await api('/rest/v1/staff?select=role,name,up,del,stats&email=eq.'+encodeURIComponent(me()));perm=a&&a[0]||null;role=perm?perm.role:null;if(!role)why='هذا الكود غير معيَّن كمالك أو أدمن. اطلب من المالك تعيينك.'}catch(e){role=null;why='تعذّر قراءة جدول staff: '+e.message}
  if(!role){dropSess();$('admlogin').hidden=false;$('admmain').hidden=true;astat(why,1);return}
- astat('');await renderPanel();gateCheck();
+ if(!await sessionAlive()){kicked();return}
+ astat('');await renderPanel();await renderMail();gateCheck();
 }
+async function sessionAlive(){try{return await api('/rest/v1/rpc/session_ok',{method:'POST',body:'{}'})!==false}catch(e){dbg(e);return true}}
+function kicked(){
+ /* خروج محلي فقط: دخل شخص آخر بالحساب */
+ dropSess();role=null;perm=null;$('nstats').hidden=true;$('admmain').hidden=true;$('admlogin').hidden=false;$('admtitle').textContent='🔐 الدخول';gateCheck();
+ astat('سُجّل الدخول بهذا الحساب من مكان آخر، فخرجت من هنا.',1);
+}
+setInterval(async()=>{if(sess&&role&&!document.hidden&&!await sessionAlive()){kicked();toast('دُخل بحسابك من مكان آخر')}},30000);
+/* البريد بين المالك والأدمن */
+async function renderMail(){
+ const box=$('amail');box.hidden=true;
+ try{
+  const own=isOwner(),sel=$('amto');
+  if(own){const A=await api('/rest/v1/staff?select=email,name&role=eq.admin&order=name'),old=sel.value;sel.textContent='';A.forEach(a=>sel.add(new Option(a.name,a.email)));if(A.some(a=>a.email===old))sel.value=old}
+  sel.hidden=!own;
+  const who=own?sel.value:me(),L=$('amlist');L.textContent='';
+  const M=who?await api('/rest/v1/staff_mail?select=from_owner,body,created&order=id.desc&limit=50&admin_email=eq.'+encodeURIComponent(who)):[];
+  M.reverse().forEach(m=>{const d=document.createElement('div');d.style.cssText='border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;white-space:pre-wrap';
+   const h=document.createElement('small');h.style.cssText='display:block;color:var(--gold)';h.textContent=(m.from_owner===own?'أنت':own?sel.selectedOptions[0].text:'المالك')+' · '+new Date(m.created).toLocaleString('ar');
+   d.append(h,document.createTextNode(m.body));L.append(d)});
+  if(!M.length)L.textContent=who?'لا توجد رسائل بعد.':'عيّن أدمن أولًا.';
+  box.hidden=false;L.scrollTop=L.scrollHeight;
+ }catch(e){dbg(e)}
+}
+$('amto').onchange=renderMail;
+$('amsend').onclick=async()=>{
+ const body=$('ambody').value.trim(),own=isOwner(),who=own?$('amto').value:me();
+ if(!body||!who)return astat('اكتب الرسالة',1);
+ try{await api('/rest/v1/staff_mail',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({admin_email:who,from_owner:own,body})});$('ambody').value='';astat('أُرسلت ✓');renderMail()}catch(e){astat(e.message,1)}
+};
 function openAdm(){
  $('adm').hidden=false;astat('');
  if(!SB_ON){$('admlogin').hidden=true;$('admmain').hidden=true;astat('الدخول غير مفعّل بعد: ضع رابط Supabase والمفتاح في SB أعلى الملف.',1);return}
