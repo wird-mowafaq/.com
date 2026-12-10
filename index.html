@@ -423,6 +423,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
     <div id="amlist" style="max-height:220px;overflow:auto"></div>
     <input id="ambody" maxlength="1000" placeholder="اكتب رسالتك…" aria-label="نص الرسالة">
     <button id="amsend" class="btn" type="button">إرسال</button>
+    <button id="amclear" class="btn red" type="button" hidden>🗑 حذف كل الرسائل</button>
    </div>
    <div id="astaffbox" hidden>
     <h3>الأدمن</h3><div id="astaff"></div>
@@ -1901,15 +1902,23 @@ async function renderMail(){
   if(own){const A=await api('/rest/v1/staff?select=email,name&role=eq.admin&order=name'),old=sel.value;sel.textContent='';A.forEach(a=>sel.add(new Option(a.name,a.email)));if(A.some(a=>a.email===old))sel.value=old}
   sel.hidden=!own;
   const who=own?sel.value:me(),L=$('amlist');L.textContent='';
-  const M=who?await api('/rest/v1/staff_mail?select=from_owner,body,created&order=id.desc&limit=50&admin_email=eq.'+encodeURIComponent(who)):[];
+  const M=who?await api('/rest/v1/staff_mail?select=id,from_owner,body,created&order=id.desc&limit=50&admin_email=eq.'+encodeURIComponent(who)):[];
   M.reverse().forEach(m=>{const d=document.createElement('div');d.style.cssText='border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;white-space:pre-wrap';
    const h=document.createElement('small');h.style.cssText='display:block;color:var(--gold)';h.textContent=(m.from_owner===own?'أنت':own?sel.selectedOptions[0].text:'المالك')+' · '+new Date(m.created).toLocaleString('ar');
-   d.append(h,document.createTextNode(m.body));L.append(d)});
+   d.append(h,document.createTextNode(m.body));
+   if(own){const x=mkbtn('🗑 حذف',1,()=>{if(confirm('حذف هذه الرسالة؟'))delMail('id=eq.'+m.id)});x.style.cssText='display:block;margin-top:6px';d.append(x)}
+   L.append(d)});
+  $('amclear').hidden=!own||!M.length;
   if(!M.length)L.textContent=who?'لا توجد رسائل بعد.':'عيّن أدمن أولًا.';
   box.hidden=false;L.scrollTop=L.scrollHeight;
  }catch(e){dbg(e)}
 }
 $('amto').onchange=renderMail;
+async function delMail(q){
+ try{const r=await api('/rest/v1/staff_mail?'+q,{method:'DELETE',headers:{Prefer:'return=representation'}});astat(r&&r.length?'تم الحذف ✓':'لم يُحذف شيء: ليست لديك صلاحية',!(r&&r.length))}catch(e){astat(e.message,1)}
+ await renderMail();
+}
+$('amclear').onclick=()=>{if(confirm('حذف كل الرسائل مع '+$('amto').selectedOptions[0].text+'؟'))delMail('admin_email=eq.'+encodeURIComponent($('amto').value))};
 $('amsend').onclick=async()=>{
  const body=$('ambody').value.trim(),own=isOwner(),who=own?$('amto').value:me();
  if(!body||!who)return astat('اكتب الرسالة',1);
