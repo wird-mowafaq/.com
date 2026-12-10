@@ -959,7 +959,8 @@ function msPlay(){
  const r=cr();MS.whole=r.t!=='a';
  if(MS.whole){
   if(!hasS(r,MS.s)){toast('هذه السورة غير متوفرة لهذا القارئ — اختر قارئًا آخر');msStop();return}
-  markAyah(MS.s,0,true);MS.au.src=r.src.replace(/\/?$/,'/')+pad(MS.s,3)+'.mp3';
+  markAyah(MS.s,MS.i,true);MS.T=null;MS.au.src=r.src.replace(/\/?$/,'/')+pad(MS.s,3)+'.mp3';
+  if(MS.i>0)toast('هذا القارئ تسجيله سورة كاملة، فالبدء من الآية تقريبي');
  }else{
   if(!MS.bsm)markAyah(MS.s,MS.i,true);
   MS.au.src=`https://everyayah.com/data/${r.src}/${MS.bsm?'001001':pad(MS.s,3)+pad(AY[MS.s][MS.i].numberInSurah,3)}.mp3`;
@@ -979,6 +980,18 @@ async function msNext(){
 }
 function msStop(){MS.on=false;MS.au.pause();$('msbar').hidden=true;document.querySelectorAll('.ay.sel').forEach(e=>e.classList.remove('sel'))}
 MS.au.onended=msNext;
+/* ملف سورة كاملة: نقدّر بداية كل آية من طول نصها، ثم ننتقل إلى الآية المختارة */
+MS.au.onloadedmetadata=()=>{
+ if(!MS.on||!MS.whole||!isFinite(MS.au.duration))return;
+ const w=AY[MS.s].map(a=>ayW(a.text));let acc=(MS.s!==1&&MS.s!==9)?ayW(BSM):0;const tot=acc+w.reduce((x,y)=>x+y,0);
+ MS.T=w.map(x=>{const t=acc/tot*MS.au.duration;acc+=x;return t});
+ if(MS.i>0)MS.au.currentTime=MS.T[MS.i];
+};
+MS.au.ontimeupdate=()=>{
+ if(!MS.on||!MS.whole||!MS.T)return;
+ const t=MS.au.currentTime+.3;let k=0;while(k+1<MS.T.length&&MS.T[k+1]<=t)k++;
+ if(k!==MS.i){MS.i=k;markAyah(MS.s,k,true)}
+};
 MS.au.onerror=()=>{if(MS.on){toast('تعذّر تشغيل الصوت. تحقق من الإنترنت.');$('mspp').textContent='▶ أكمل'}};
 $('listen2').onclick=()=>{
  if(words.length)midWord();
