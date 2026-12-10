@@ -102,6 +102,8 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
 #mmenu input{cursor:text}
 #mmenu #mclose{align-self:flex-end;text-align:center;min-width:44px}
 #mres{display:flex;flex-direction:column;gap:6px}#mres:empty{display:none}
+#mrl{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow-y:auto}#mrl:empty{display:none}#mrl>*{flex:0 0 auto}#mrl button.on{border-color:var(--gold);color:var(--gold)}
+#tafsir .row{flex-wrap:wrap}
 #mres button{line-height:1.9;white-space:normal}#mres small{display:block;color:var(--gold)}
 #acont,#msbar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:8px}
 #acont[hidden],#msbar[hidden]{display:none}
@@ -359,6 +361,8 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
    <button id="mclose" type="button" aria-label="إغلاق القائمة">✕</button>
    <input id="mq" type="search" autocomplete="off" placeholder="🔎 ابحث عن سورة أو آية…" aria-label="بحث عن سورة أو آية">
    <div id="mres"></div>
+   <input id="mrq" type="search" autocomplete="off" placeholder="🎙 ابحث عن قارئ…" aria-label="بحث عن قارئ">
+   <div id="mrl"></div>
    <button id="mhome" type="button">🏠 الشاشة الرئيسية</button>
    <button id="mlisten" type="button">🎧 استماع بخلفيات</button>
    <button id="mlisten2" type="button">📖 استماع والمصحف أمامي</button>
@@ -376,7 +380,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 <div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
 <section id="tafsir"><div class="in">
- <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استمع من هذه الآية</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
+ <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استماع بخلفية</button><button id="tlisten2" class="btn">📖 استماع (بدون خلفية)</button><button id="ttas" class="btn">🎙 وضع التسميع</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
  <div id="tvAy"></div><div id="tvTxt"></div>
 </div></section>
 
@@ -703,7 +707,7 @@ let curS=1, curA=0, lastK=null;
 $('tsel').onchange=()=>{localStorage.setItem('tafsir',$('tsel').value);if($('tafsir').style.display==='block'&&lastK)showTafsirKey(...lastK)};
 async function showTafsirKey(sn,an,text,canListen){
  lastK=[sn,an,text,canListen];
- $('tafsir').style.display='block';$('tplay').style.display=canListen?'':'none';
+ $('tafsir').style.display='block';['tplay','tlisten2','ttas'].forEach(i=>$(i).style.display=canListen?'':'none');
  $('tvAy').textContent=`${text} ﴿${ar(an)}﴾`;
  $('tvTxt').textContent='جارٍ تحميل التفسير…';
  try{
@@ -975,6 +979,25 @@ $('listen2').onclick=()=>{
  MS.on=true;MS.s=+w.dataset.s;MS.i=+w.dataset.a;MS.bsm=cr().t==='a'&&MS.i===0&&MS.s!==1&&MS.s!==9;
  $('msbar').hidden=false;msPlay();
 };
+/* بحث القرّاء في القائمة الجانبية */
+function mReciters(){
+ const t=norm($('mrq').value.trim()),box=$('mrl');box.textContent='';
+ if(!t)return;
+ const m=RECITERS.filter(r=>norm(rLabel(r)).includes(t));
+ m.slice(0,60).forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=rLabel(r);if(key(r)===saved)b.className='on';
+  b.onclick=e=>{e.stopPropagation();pickR(key(r));$('mrq').value='';box.textContent='';toast('القارئ: '+rLabel(r));if(MS.on)msPlay()};box.append(b)});
+ if(!m.length)box.textContent='لا يوجد قارئ بهذا الاسم.';
+}
+$('mrq').oninput=mReciters;
+/* خيارات الآية: استماع بدون خلفية، أو التسميع بدءًا منها */
+function atAyah(){const k=words.findIndex(w=>+w.dataset.s===curS&&+w.dataset.a===curA);if(k>=0)setWord(k,false);$('tclose').click();return k}
+$('tlisten2').onclick=()=>{
+ if(atAyah()<0)return;
+ stopAuto();if(RC.on)rcStop();
+ MS.on=true;MS.s=curS;MS.i=curA;MS.bsm=cr().t==='a'&&curA===0&&curS!==1&&curS!==9;
+ $('msbar').hidden=false;msPlay();
+};
+$('ttas').onclick=e=>{e.stopPropagation();if(atAyah()<0)return;stopAuto();msStop();if(RC.on)rcStop();rcStart()};
 $('mspp').onclick=()=>{if(MS.au.paused)MS.au.play().then(()=>$('mspp').textContent='⏸ إيقاف').catch(dbg);else{MS.au.pause();$('mspp').textContent='▶ أكمل'}};
 $('msx').onclick=msStop;
 
