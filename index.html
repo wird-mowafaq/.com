@@ -63,6 +63,10 @@ main{max-width:900px;margin:auto;padding:0 20px 70px}
 #rlist div{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
 #rlist div:last-child{border-bottom:0}
 #rlist div:hover,#rlist div.hl{background:rgba(212,170,85,.22)}
+#rlist div[data-k]{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mrr{display:flex;gap:6px}.mrr>button:first-child{flex:1}
+#rlist .fav,#mmenu .fav{flex:0 0 auto;background:none;border:0;color:var(--mist);font-size:1.35rem;line-height:1;cursor:pointer;padding:2px 8px;text-align:center}
+#rlist .fav.on,#mmenu .fav.on{color:#ff6b81}
 #rlist div.cur{color:var(--gold);font-weight:600}
 #rlist .none,#rlist .more{color:var(--mist);cursor:default;text-align:center;font-size:.9rem}
 #rstat{color:var(--mist);font-size:.85rem;margin-top:4px}
@@ -531,18 +535,28 @@ const hasS=(r,n)=>r.t==='a'||!r.list||(','+r.list+',').includes(','+n+',');
 const rLabel=r=>r.name+(r.t==='a'?' ✓':(isFull(r)?'':' (بعض السور)'));
 const curR=()=>RECITERS.find(r=>key(r)===saved)||RECITERS[0];
 let hl=-1;
+/* المفضّلة: تظهر أولًا بترتيب الإعجاب */
+let favR=[];try{const v=JSON.parse(localStorage.getItem('favR'));if(Array.isArray(v))favR=v}catch(e){}
+const byFav=list=>{const at=r=>{const i=favR.indexOf(key(r));return i<0?1e9:i};return [...list].sort((a,b)=>at(a)-at(b))};
+function favBtn(r,redraw){
+ const k=key(r),on=favR.includes(k),b=document.createElement('button');b.type='button';b.className='fav'+(on?' on':'');b.textContent=on?'♥':'♡';
+ b.setAttribute('aria-label',(on?'إزالة من المفضلة: ':'إضافة إلى المفضلة: ')+r.name);b.setAttribute('aria-pressed',on);
+ b.onmousedown=e=>{e.preventDefault();e.stopPropagation()};
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();favR=on?favR.filter(x=>x!==k):[...favR,k];try{localStorage.setItem('favR',JSON.stringify(favR))}catch(x){dbg(x)}redraw()};
+ return b;
+}
 function showReciters(all){
  const box=$('rlist'), f=all?'':norm($('rq').value.trim()), words=f.split(/\s+/).filter(Boolean);
  const m=RECITERS.filter(r=>{const n=norm(r.name);return words.every(w=>n.includes(w))});
  box.innerHTML='';hl=-1;
  if(!m.length){box.innerHTML='<div class="none">لا يوجد قارئ بهذا الاسم</div>'}
- m.slice(0,80).forEach(r=>{
+ byFav(m).forEach(r=>{
   const d=document.createElement('div');d.textContent=rLabel(r);d.dataset.k=key(r);
   if(key(r)===saved)d.className='cur';
   d.onmousedown=e=>{e.preventDefault();pickR(key(r))};
+  d.append(favBtn(r,()=>{const y=box.scrollTop;showReciters(all);box.scrollTop=y}));
   box.append(d);
  });
- if(m.length>80){const d=document.createElement('div');d.className='more';d.textContent=`+${m.length-80} قارئ آخر — اكتب المزيد لتضييق البحث`;box.append(d)}
  box.hidden=false;
 }
 function pickR(k){
@@ -1006,13 +1020,14 @@ $('listen2').onclick=()=>{
 /* بحث القرّاء في القائمة الجانبية */
 function mReciters(){
  const t=norm($('mrq').value.trim()),box=$('mrl');box.textContent='';
- if(!t)return;
- const m=RECITERS.filter(r=>norm(rLabel(r)).includes(t));
- m.slice(0,60).forEach(r=>{const b=document.createElement('button');b.type='button';b.textContent=rLabel(r);if(key(r)===saved)b.className='on';
-  b.onclick=e=>{e.stopPropagation();pickR(key(r));$('mrq').value='';box.textContent='';toast('القارئ: '+rLabel(r));if(MS.on)msPlay()};box.append(b)});
+ const m=byFav(RECITERS.filter(r=>norm(rLabel(r)).includes(t)));
+ m.forEach(r=>{const row=document.createElement('div');row.className='mrr';const b=document.createElement('button');b.type='button';b.textContent=rLabel(r);if(key(r)===saved)b.className='on';
+  b.onclick=e=>{e.stopPropagation();pickR(key(r));$('mrq').value='';mReciters();toast('القارئ: '+rLabel(r));if(MS.on)msPlay()};
+  row.append(b,favBtn(r,()=>{const y=box.scrollTop;mReciters();box.scrollTop=y}));box.append(row)});
  if(!m.length)box.textContent='لا يوجد قارئ بهذا الاسم.';
 }
 $('mrq').oninput=mReciters;
+$('mdots').addEventListener('click',mReciters);
 /* خيارات الآية: استماع بدون خلفية، أو التسميع بدءًا منها */
 function atAyah(){const k=words.findIndex(w=>+w.dataset.s===curS&&+w.dataset.a===curA);if(k>=0)setWord(k,false);$('tclose').click();return k}
 $('tlisten2').onclick=()=>{
