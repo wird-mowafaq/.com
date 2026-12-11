@@ -2491,7 +2491,7 @@ const ADF=['malek-fajr'];   // أذانات خاصة بالفجر (فيها «ا
 function adList(k){
  let m=adPick();const base=k==='fajr'?['adhan-fajr.mp3','adhan.mp3']:['adhan.mp3'];
  if(ADF.includes(m)&&k!=='fajr')m='def';   // لا يُرفع أذان الفجر في الظهر والعصر...
- return m==='def'?base:['adhan/'+m+'.mp3','adhan-'+m+'.mp3',...base]}
+ return m==='def'?base:['adhan-'+m+'.mp3',...base]}
 function adPlay(k,test){adStart(adList(k),test,k)}
 function adTick(){
  if(!AD.on||!AD.ok)return;
@@ -2525,7 +2525,7 @@ async function adEnable(){
 }
 /* حفظ الأذان على الجهاز ليعمل دون إنترنت: الافتراضي + الفجر + المؤذن المختار */
 async function adCacheSel(){try{if(!('caches' in window))return;const c=await caches.open('wird-adhan');const m=adPick();
- const urls=['adhan.mp3','adhan-fajr.mp3'];if(m!=='def'){urls.push('adhan-'+m+'.mp3','adhan/'+m+'.mp3')}
+ const urls=['adhan.mp3','adhan-fajr.mp3'];if(m!=='def'){urls.push('adhan-'+m+'.mp3')}
  for(const u of urls){if(await c.match(u))continue;try{const r=await fetch(u);if(r.ok&&r.status===200)await c.put(u,r)}catch(e){dbg(e)}}}catch(e){dbg(e)}}
 $('aon').onchange=()=>{if($('aon').checked)adEnable();else{AD.on=false;adSave();adKeepOff();adStop();adUI();banner('أُوقف الأذان')}};
 $('avol').oninput=()=>{AD.v=+$('avol').value;adSave();adAud.volume=AD.v};
