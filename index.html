@@ -259,6 +259,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
  <div id="list" class="grid"></div>
  <div id="vres" hidden></div>
  <p id="msg" hidden></p>
+<nav aria-label="صفحات للقراءة" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:24px 0;font-size:.95rem"><a style="color:var(--gold)" href="surah/">سور القرآن مع التفسير</a><a style="color:var(--gold)" href="surah/18-al-kahf.html">سورة الكهف</a><a style="color:var(--gold)" href="surah/67-al-mulk.html">سورة الملك</a><a style="color:var(--gold)" href="ayat-al-kursi.html">آية الكرسي</a><a style="color:var(--gold)" href="adhkar.html">الأذكار</a><a style="color:var(--gold)" href="khatmah-dua.html">دعاء ختم القرآن</a></nav>
 </main>
 
 
@@ -298,6 +299,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 <main id="sug"><div class="wbox"><h3>💡 صندوق الاقتراحات</h3><p class="ld" style="padding:0 0 8px">اكتب اقتراحك أو ملاحظتك أو أي مشكلة وجدتها، وسيصل إلى مالك الموقع.</p><textarea id="sbody" aria-label="اقتراحك…" maxlength="1000" rows="5" placeholder="اقتراحك…"></textarea><button id="ssend" class="btn">إرسال</button><p id="sst" class="ld" style="padding:4px 0"></p></div><div id="sown" class="wbox" hidden><h3>📥 الاقتراحات الواردة (للمالك)</h3><div id="slist"></div></div></main>
 <main id="stats"><div class="wbox"><h3>📈 الإحصاءات</h3><div id="stbody"></div></div></main>
 <main id="wird">
+ <div class="wbox"><h3>📅 تذكير الورد في تقويم الهاتف</h3><input id="icst" type="time" value="20:00" aria-label="وقت التذكير"><button id="icsb" class="btn" type="button">📅 إضافة للتقويم</button></div>
  <div class="bar"><button id="wback" class="btn">← الرئيسية</button><button id="gbtn" class="btn">🔑 تسجيل الدخول / حساب جديد</button></div>
  <div class="wbox"><h3>🤲 ورد القرآن اليومي</h3>
   <select id="wf" aria-label="نوع القراءة"></select>
@@ -381,7 +383,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 <div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
 <section id="tafsir"><div class="in">
- <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استماع بخلفية</button><button id="tlisten2" class="btn">📖 استماع (بدون خلفية)</button><button id="ttas" class="btn">🎙 وضع التسميع</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
+ <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استماع بخلفية</button><button id="tlisten2" class="btn">📖 استماع (بدون خلفية)</button><button id="ttas" class="btn">🎙 وضع التسميع</button><button id="timg" class="btn">🖼 صورة للواتساب</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
  <div id="tvAy"></div><div id="tvTxt"></div>
 </div></section>
 
@@ -716,7 +718,7 @@ let curS=1, curA=0, lastK=null;
 $('tsel').onchange=()=>{localStorage.setItem('tafsir',$('tsel').value);if($('tafsir').style.display==='block'&&lastK)showTafsirKey(...lastK)};
 async function showTafsirKey(sn,an,text,canListen){
  lastK=[sn,an,text,canListen];
- $('tafsir').style.display='block';['tplay','tlisten2','ttas'].forEach(i=>$(i).style.display=canListen?'':'none');
+ $('tafsir').style.display='block';['tplay','tlisten2','ttas','timg'].forEach(i=>$(i).style.display=canListen?'':'none');
  $('tvAy').textContent=`${text} ﴿${ar(an)}﴾`;
  $('tvTxt').textContent='جارٍ تحميل التفسير…';
  try{
@@ -1020,6 +1022,30 @@ $('tlisten2').onclick=()=>{
  $('msbar').hidden=false;msPlay();
 };
 $('ttas').onclick=e=>{e.stopPropagation();if(atAyah()<0)return;stopAuto();msStop();if(RC.on)rcStop();rcStart()};
+/* تذكير يومي في تقويم الهاتف */
+$('icsb').onclick=()=>{
+ const [h,m]=($('icst').value||'20:00').split(':'),d=new Date(),p=n=>String(n).padStart(2,'0');
+ const day=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+ const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//wird//AR','BEGIN:VEVENT','UID:wird-'+Date.now()+'@wird-mowafaq','DTSTAMP:'+d.toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+day+'T'+h+m+'00','DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:وِردك اليومي من القرآن','URL:https://wird-mowafaq.github.io/.com/','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:وِردك اليومي','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='wird.ics';a.click();toast('افتح الملف الذي نزل لإضافته إلى التقويم');
+};
+/* صورة الآية للمشاركة */
+$('timg').onclick=async()=>{
+ const a=AY[curS]&&AY[curS][curA];if(!a)return;
+ await document.fonts.load('60px "Amiri Quran"',a.text).catch(dbg);
+ const c=document.createElement('canvas'),x=c.getContext('2d'),W=c.width=1080;let size=60,L;
+ const wrap=()=>{x.font=size+'px "Amiri Quran",serif';L=[];let l='';a.text.split(/\s+/).forEach(w=>{const n=l?l+' '+w:w;if(l&&x.measureText(n).width>W-160){L.push(l);l=w}else l=n});L.push(l)};
+ wrap();while(L.length*size*2.1>1400&&size>30){size-=4;wrap()}
+ const H=c.height=Math.max(1080,Math.round(L.length*size*2.1)+420);
+ x.fillStyle='#0e2623';x.fillRect(0,0,W,H);x.strokeStyle='#d4aa55';x.lineWidth=4;x.strokeRect(36,36,W-72,H-72);
+ x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.font=size+'px "Amiri Quran",serif';x.fillStyle='#eef3ee';
+ const top=(H-L.length*size*2.1)/2;L.forEach((l,i)=>x.fillText(l,W/2,top+size*2.1*(i+.5)));
+ x.fillStyle='#d4aa55';x.font='36px Tajawal,sans-serif';x.fillText((surahs[curS-1]||{}).name+' — آية '+ar(a.numberInSurah),W/2,H-150);
+ x.font='28px Tajawal,sans-serif';x.direction='ltr';x.fillText('wird-mowafaq.github.io/.com',W/2,H-90);
+ c.toBlob(async b=>{const f=new File([b],'ayah-'+curS+'-'+a.numberInSurah+'.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=f.name;l.click()},'image/png');
+};
 $('mspp').onclick=()=>{if(MS.au.paused)MS.au.play().then(()=>$('mspp').textContent='⏸ إيقاف').catch(dbg);else{MS.au.pause();$('mspp').textContent='▶ أكمل'}};
 $('msx').onclick=msStop;
 

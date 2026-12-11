@@ -10,6 +10,8 @@
 - `manifest.webmanifest` و`sitemap.xml` و`robots.txt`.
 - `googleeaf37b1f0b3b9f38.html` و`BingSiteAuth.xml` لإثبات الملكية. لا تحذفها.
 
-## قاعدة البيانات (Supabase)
-`setup.sql` ثم `admin-fix.sql`. إن أعدت تشغيل الأول فشغّل الثاني بعده.
+## صفحات للبحث
+`surah/` و`adhkar.html` و`khatmah-dua.html` و`ayat-al-kursi.html` وتنسيقها `pages.css`.
+نص القرآن من Tanzil (https://tanzil.net) دون تعديل، عدا فصل البسملة عن الآية الأولى.
+
 `tajweed-function.ts` دالة Supabase لمستمع التجويد.
