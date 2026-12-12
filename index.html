@@ -386,7 +386,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
  <div id="tjkb" class="rch"><input id="tjkey" type="password" autocomplete="off" placeholder="مفتاح Gemini — يُحفظ على جهازك فقط" style="flex:1;min-width:0;height:36px;border-radius:8px;background:rgba(255,255,255,.08);color:inherit;border:1px solid var(--line);padding:0 8px"><button id="tjsave" class="btn" type="button">حفظ المفتاح</button></div>
  <div id="tjsum"></div><div id="tjl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">انقر كلمة في المصحف لتحديد الآية، ثم سجّل تلاوتها. التحليل آلي إرشادي وقد يخطئ، وليس بديلًا عن معلّم متقن.</p></div>
 <div id="rcal" hidden></div>
-<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
+<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcvo" hidden style="padding:6px 0"><audio id="rcprev" controls style="width:100%"></audio><button id="rcsend" class="btn" type="button">📤 أرسل تسجيل تسميعي للمالك</button> <span id="rcvst" class="ld"></span></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
 <section id="tafsir"><div class="in">
  <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استماع بخلفية</button><button id="tlisten2" class="btn">📖 استماع (بدون خلفية)</button><button id="ttas" class="btn">🎙 وضع التسميع</button><button id="timg" class="btn">🖼 صورة للواتساب</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
@@ -1182,7 +1182,20 @@ function rcRender(){
  r.bad.forEach(b=>{if(RC.seen[b.i])return;if(b.i<r.p-1||RC.fin){RC.seen[b.i]=1;const w=words[RC.p0+b.i];if(w){rcAlert(w,b.h);if(RC.fix&&!RC.hold)rcCorrect(RC.p0+b.i)}}});
  if(r.p>0)setWord(RC.p0+Math.min(r.p,exp.length-1),true);
 }
-function rcStop(msg){RC.on=false;RC.hold=false;RC.paused=false;$('rcstop').textContent='▶ تشغيل';try{if(RC.au){const a=RC.au;RC.au=null;a.pause()}}catch(e){dbg(e)}$('mushaf').classList.remove('rchide');try{RC.rec&&RC.rec.stop()}catch(e){dbg(e)}RC.rec=null;$('rcs').textContent=msg||'توقّف';$('mrc').textContent='🎙 تصحيح التلاوة (اقرأ وأصحّح لك)'}
+async function rcRecStart(){
+ try{if(!navigator.mediaDevices||!window.MediaRecorder)return;rcRecDrop();
+  const st=await navigator.mediaDevices.getUserMedia({audio:true});if(!RC.on){st.getTracks().forEach(t=>t.stop());return}
+  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'',ch=[],mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000});
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(RC.mr!==mr||!ch.length||!RC.keep)return;const type=(mr.mimeType||mt||'audio/webm').split(';')[0];RC.blob=new Blob(ch,{type});RC.dur=Math.round((Date.now()-RC.t0)/1000);
+   if(RC.dur<3||RC.dur>300){RC.blob=null;return}
+   try{URL.revokeObjectURL($('rcprev').src)}catch(e){dbg(e)}$('rcprev').src=URL.createObjectURL(RC.blob);$('rcvo').hidden=false;$('rcsend').hidden=false;$('rcvst').textContent='('+RC.dur+' ث)'};
+  RC.mr=mr;RC.keep=true;RC.t0=Date.now();mr.start();
+ }catch(e){dbg(e)}
+}
+function rcRecDrop(){RC.keep=false;try{RC.mr&&RC.mr.state!=='inactive'&&RC.mr.stop()}catch(e){dbg(e)}RC.mr=null;RC.blob=null;$('rcvo').hidden=true}
+function rcRecEnd(){try{RC.mr&&RC.mr.state!=='inactive'&&RC.mr.stop()}catch(e){dbg(e)}}
+function rcStop(msg){rcRecEnd();RC.on=false;RC.hold=false;RC.paused=false;$('rcstop').textContent='▶ تشغيل';try{if(RC.au){const a=RC.au;RC.au=null;a.pause()}}catch(e){dbg(e)}$('mushaf').classList.remove('rchide');try{RC.rec&&RC.rec.stop()}catch(e){dbg(e)}RC.rec=null;$('rcs').textContent=msg||'توقّف';$('mrc').textContent='🎙 تصحيح التلاوة (اقرأ وأصحّح لك)'}
 function rcStart(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){banner('متصفحك لا يدعم التعرف على الصوت. جرّب Chrome أو Edge.');return}
@@ -1200,6 +1213,7 @@ function rcStart(){
   r.start();
  };
  RC.go=go;try{go()}catch(e){dbg(e);rcStop('تعذّر التشغيل')}
+ rcRecStart();
 }
 $('mrc').onclick=()=>{menuOn(false);RC.on?rcStop():rcStart()};
 $('rcfix').onclick=()=>{RC.fix=!RC.fix;$('rcfix').textContent=RC.fix?'🔊 عند الخطأ: يوقف ويسمّعك الصحيح':'🔇 عند الخطأ: تنبيه فقط'};
@@ -1219,7 +1233,7 @@ function rcRestart(){
  const old=RC.rec;RC.rec=null;try{old&&old.stop()}catch(e){dbg(e)}
  if(RC.au){try{RC.au.pause()}catch(e){dbg(e)}RC.au=null}
  for(let i=RC.p0;i<Math.min(words.length,RC.p0+RC.max+3);i++)words[i].classList.remove('rk','rw');
- RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.skip=0;RC.fin=false;RC.hold=RC.paused;
+ RC.base=[];RC.cur=[];RC.max=0;RC.seen={};RC.skip=0;RC.fin=false;RC.hold=RC.paused;rcRecStart();
  $('rcl').innerHTML='';$('rcsum').textContent='';$('rcal').hidden=true;rcHide(RC.hide);setWord(RC.p0,true);
  $('rcs').textContent=RC.paused?'⏸ متوقّف مؤقتًا':'🔴 اقرأ من البداية…';
  if(!RC.paused){try{RC.go&&RC.go()}catch(e){dbg(e)}}}
@@ -1328,7 +1342,7 @@ $('tjsave').onclick=()=>{const v=$('tjkey').value.trim();if(v.length<20){tjStatu
 $('tjrec').onclick=()=>{if(!tjKey()){tjStatus('الصق مفتاح Gemini أولًا');$('tjkey').focus();return}TJ.on?tjStop():tjStart()};
 $('tjx').onclick=()=>{if(TJ.on){TJ.on=false;clearTimeout(TJ.timer);try{TJ.rec.onstop=null;TJ.rec.stop();TJ.stream&&TJ.stream.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}tjClear();$('tjrec').textContent='⏺ ابدأ التسجيل';$('tjp').hidden=true};
 $('rcstop').onclick=()=>{if(!RC.on){rcStart();return}RC.paused?rcPlay():rcPause()};
-$('rcx').onclick=()=>{rcStop();rcClear();$('rcp').hidden=true};
+$('rcx').onclick=()=>{rcStop();rcRecDrop();rcClear();$('rcp').hidden=true};
 $('jzsel').add(new Option('الانتقال إلى جزء…',''));for(let j=1;j<=30;j++)$('jzsel').add(new Option('الجزء '+ar(j),j));
 $('hzsel').add(new Option('الانتقال إلى حزب…',''));for(let h=1;h<=60;h++)$('hzsel').add(new Option('الحزب '+ar(h),h));
 $('jzsel').onchange=()=>{const j=+$('jzsel').value;$('jzsel').value='';if(!j)return;menuOn(false);const p=JUZ_START[j-1];openAyah(p[0],p[1])};
@@ -2784,20 +2798,20 @@ $('vrec').onclick=async()=>{
  VO.timer=setInterval(()=>{const t=Math.round((Date.now()-VO.t0)/1000);voSt('🔴 يسجّل… '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));if(t>=180)voStop()},500);
 };
 $('vdel').onclick=()=>{voReset();voSt('')};
-$('vsend').onclick=async()=>{
- if(!VO.blob)return;
- if(Date.now()-(+localStorage.getItem('vot')||0)<60000)return voSt('انتظر دقيقة قبل إرسال تسجيل آخر');
- voSt('جارٍ الرفع…');$('vsend').disabled=true;
- const ext=/mp4/.test(VO.blob.type)?'m4a':/ogg/.test(VO.blob.type)?'ogg':'webm',path=Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.'+ext;
+async function voUpload(blob,dur,out){
+ if(Date.now()-(+localStorage.getItem('vot')||0)<60000){out('انتظر دقيقة قبل إرسال تسجيل آخر');return false}
+ out('جارٍ الرفع…');
+ const ext=/mp4/.test(blob.type)?'m4a':/ogg/.test(blob.type)?'ogg':'webm',path=Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.'+ext;
  try{
-  const r=await fetch(SB_URL+'/storage/v1/object/voice/'+path,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':VO.blob.type,'x-upsert':'false'},body:VO.blob});
+  const r=await fetch(SB_URL+'/storage/v1/object/voice/'+path,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':blob.type,'x-upsert':'false'},body:blob});
   if(!r.ok){const t=await r.text().catch(()=>'');const er=new Error(t.slice(0,140)||r.status);er.status=r.status;throw er}
-  await sgPost('voice_notes',{who:(whoName()||'').slice(0,60)||null,path,dur:VO.dur||null});
+  await sgPost('voice_notes',{who:(whoName()||'').slice(0,60)||null,path,dur:dur||null});
   try{localStorage.setItem('vot',Date.now())}catch(e){dbg(e)}
-  voReset();voSt('وصل تسجيلك للمالك، جزاك الله خيرًا 🤍');
- }catch(e){voSt('تعذّر الإرسال: '+sgWhy(e))}
- $('vsend').disabled=false;
-};
+  out('وصل تسجيلك للمالك، جزاك الله خيرًا 🤍');return true;
+ }catch(e){out('تعذّر الإرسال: '+sgWhy(e));return false}
+}
+$('vsend').onclick=async()=>{if(!VO.blob)return;$('vsend').disabled=true;if(await voUpload(VO.blob,VO.dur,voSt)){const t=$('vst').textContent;voReset();voSt(t)}$('vsend').disabled=false};
+$('rcsend').onclick=async()=>{if(!RC.blob)return;$('rcsend').disabled=true;if(await voUpload(RC.blob,RC.dur,t=>{$('rcvst').textContent=t})){$('rcsend').hidden=true;RC.blob=null}$('rcsend').disabled=false};
 async function renderVoice(){
  const b=$('vlist');b.textContent='جارٍ التحميل…';
  try{
