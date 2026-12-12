@@ -300,7 +300,9 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
  <button id="fddl" class="btn">⬇ تنزيل السورة MP3</button>
  <p id="fdst" class="ld" style="padding:8px 0 0;line-height:2"></p></div></main>
 <main id="me"><div class="wbox"><h3>📊 نشاطي اليوم</h3><div id="mebody"></div></div><div class="wbox"><h3>👤 حسابي</h3><button id="gbtn2" class="btn"></button></div></main>
-<main id="sug"><div class="wbox"><h3>💡 صندوق الاقتراحات</h3><p class="ld" style="padding:0 0 8px">اكتب اقتراحك أو ملاحظتك أو أي مشكلة وجدتها، وسيصل إلى مالك الموقع.</p><textarea id="sbody" aria-label="اقتراحك…" maxlength="1000" rows="5" placeholder="اقتراحك…"></textarea><button id="ssend" class="btn">إرسال</button><p id="sst" class="ld" style="padding:4px 0"></p></div><div id="sown" class="wbox" hidden><h3>📥 الاقتراحات الواردة (للمالك)</h3><div id="slist"></div></div></main>
+<main id="sug"><div class="wbox"><h3>💡 صندوق الاقتراحات</h3><p class="ld" style="padding:0 0 8px">اكتب اقتراحك أو ملاحظتك أو أي مشكلة وجدتها، وسيصل إلى مالك الموقع.</p><textarea id="sbody" aria-label="اقتراحك…" maxlength="1000" rows="5" placeholder="اقتراحك…"></textarea><button id="ssend" class="btn">إرسال</button><p id="sst" class="ld" style="padding:4px 0"></p></div>
+<div class="wbox"><h3>🎙 سجّل صوتك وأرسله لمالك الموقع</h3><p class="ld" style="padding:0 0 8px">سجّل تلاوتك أو رسالتك الصوتية (حتى ٣ دقائق) واسمعها قبل الإرسال.</p><button id="vrec" class="btn" type="button">⏺ ابدأ التسجيل</button> <button id="vsend" class="btn" type="button" hidden>📤 إرسال للمالك</button> <button id="vdel" class="btn red" type="button" hidden>🗑 إعادة</button><audio id="vprev" controls hidden style="width:100%;margin-top:8px"></audio><p id="vst" class="ld" style="padding:4px 0"></p></div>
+<div id="sown" class="wbox" hidden><h3>📥 الاقتراحات الواردة (للمالك)</h3><div id="slist"></div><h3 style="margin-top:14px">🎙 التسجيلات الواردة (للمالك)</h3><div id="vlist"></div></div></main>
 <main id="stats"><div class="wbox"><h3>📈 الإحصاءات</h3><div id="stbody"></div></div></main>
 <main id="wird">
  <div class="wbox"><h3>📅 تذكير الورد في تقويم الهاتف</h3><input id="icst" type="time" value="20:00" aria-label="وقت التذكير"><button id="icsb" class="btn" type="button">📅 إضافة للتقويم</button></div>
@@ -2748,6 +2750,7 @@ function logAct(k){if(!SB_ON)return;fetch(SB_URL+'/rest/v1/events',{method:'POST
 async function renderSug(){
  $('sst').textContent='';$('sown').hidden=!isOwner();
  if(!isOwner())return;
+ renderVoice();
  const b=$('slist');b.textContent='جارٍ التحميل…';
  try{
   const L=await sgLoad();
@@ -2762,6 +2765,55 @@ async function renderSug(){
 }
 /* إرسال الاقتراح: الجدول suggestions أولًا، وإن لم يكن موجودًا أو رفض الإدخال نحفظه في جدول events الموجود (لا يحتاج أي تعديل في قاعدة البيانات).
    صفوف events تبدأ بـ «§sug:» فتُستثنى من الإحصاءات تلقائيًا. الاقتراح الطويل يُقسَّم لقطع ≤180 حرفًا ويُجمع عند القراءة. */
+
+/* تسجيل صوتي يرسله أي زائر للمالك: الملف في مخزن Supabase (bucket: voice) وصفّه في الجدول voice_notes — الإعداد في voice-setup.sql */
+const VO={rec:null,st:null,ch:[],blob:null,t0:0,timer:null};
+const voSt=t=>{$('vst').textContent=t};
+function voReset(){VO.blob=null;VO.ch=[];$('vprev').hidden=true;try{URL.revokeObjectURL($('vprev').src)}catch(e){dbg(e)}$('vprev').removeAttribute('src');$('vsend').hidden=true;$('vdel').hidden=true;$('vrec').hidden=false;$('vrec').textContent='⏺ ابدأ التسجيل'}
+function voStop(){if(!VO.rec||VO.rec.state==='inactive')return;clearInterval(VO.timer);try{VO.rec.stop()}catch(e){dbg(e)}try{VO.st&&VO.st.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}
+$('vrec').onclick=async()=>{
+ if(VO.rec&&VO.rec.state==='recording')return voStop();
+ if(!navigator.mediaDevices||!window.MediaRecorder)return voSt('متصفحك لا يدعم التسجيل الصوتي');
+ try{VO.st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dbg(e);return voSt('اسمح للموقع باستخدام الميكروفون')}
+ voReset();const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+ const r=new MediaRecorder(VO.st,mt?{mimeType:mt,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000});VO.rec=r;
+ r.ondataavailable=e=>{if(e.data&&e.data.size)VO.ch.push(e.data)};
+ r.onstop=()=>{const type=(r.mimeType||mt||'audio/webm').split(';')[0];VO.blob=new Blob(VO.ch,{type});VO.dur=Math.round((Date.now()-VO.t0)/1000);
+  const p=$('vprev');p.src=URL.createObjectURL(VO.blob);p.hidden=false;$('vsend').hidden=false;$('vdel').hidden=false;$('vrec').hidden=true;voSt('استمع ثم اضغط إرسال ('+VO.dur+' ث)')};
+ r.start();VO.t0=Date.now();$('vrec').textContent='⏹ إيقاف';
+ VO.timer=setInterval(()=>{const t=Math.round((Date.now()-VO.t0)/1000);voSt('🔴 يسجّل… '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));if(t>=180)voStop()},500);
+};
+$('vdel').onclick=()=>{voReset();voSt('')};
+$('vsend').onclick=async()=>{
+ if(!VO.blob)return;
+ if(Date.now()-(+localStorage.getItem('vot')||0)<60000)return voSt('انتظر دقيقة قبل إرسال تسجيل آخر');
+ voSt('جارٍ الرفع…');$('vsend').disabled=true;
+ const ext=/mp4/.test(VO.blob.type)?'m4a':/ogg/.test(VO.blob.type)?'ogg':'webm',path=Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.'+ext;
+ try{
+  const r=await fetch(SB_URL+'/storage/v1/object/voice/'+path,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':VO.blob.type,'x-upsert':'false'},body:VO.blob});
+  if(!r.ok){const t=await r.text().catch(()=>'');const er=new Error(t.slice(0,140)||r.status);er.status=r.status;throw er}
+  await sgPost('voice_notes',{who:(whoName()||'').slice(0,60)||null,path,dur:VO.dur||null});
+  try{localStorage.setItem('vot',Date.now())}catch(e){dbg(e)}
+  voReset();voSt('وصل تسجيلك للمالك، جزاك الله خيرًا 🤍');
+ }catch(e){voSt('تعذّر الإرسال: '+sgWhy(e))}
+ $('vsend').disabled=false;
+};
+async function renderVoice(){
+ const b=$('vlist');b.textContent='جارٍ التحميل…';
+ try{
+  const L=await api('/rest/v1/voice_notes?select=id,who,path,dur,created&order=id.desc&limit=100');b.innerHTML='';
+  if(!L.length)return void(b.innerHTML='<p class="ld">لا توجد تسجيلات.</p>');
+  L.forEach(x=>{const d=document.createElement('div');d.className='wbox';d.style.cssText='background:var(--bg);margin-bottom:8px';
+   const h=document.createElement('div');h.className='ld';h.style.padding='0 0 4px';h.textContent='👤 '+(x.who||'مجهول')+' — '+(x.created||'').slice(0,16).replace('T',' ')+(x.dur?' — '+x.dur+' ث':'');
+   const au=document.createElement('audio');au.controls=true;au.preload='none';au.style.cssText='width:100%;margin:4px 0';
+   const ld=document.createElement('button');ld.className='btn';ld.type='button';ld.textContent='▶ تحميل واستماع';
+   const load=async()=>{ld.disabled=true;ld.textContent='جارٍ التحميل…';try{const r=await fetch(SB_URL+'/storage/v1/object/authenticated/voice/'+x.path,{headers:jh()});if(!r.ok)throw new Error(r.status);const bl=await r.blob();au.src=URL.createObjectURL(bl);ld.textContent='⬇ حفظ';ld.disabled=false;ld.onclick=()=>{const a=document.createElement('a');a.href=au.src;a.download='تسجيل-'+(x.who||'زائر')+'-'+x.path;a.click()};au.play().catch(dbg)}catch(e){ld.textContent='تعذّر التحميل';ld.disabled=false}};
+   ld.onclick=load;
+   const dl=document.createElement('button');dl.className='btn red';dl.type='button';dl.textContent='🗑 حذف';
+   dl.onclick=async()=>{if(!confirm('حذف هذا التسجيل نهائيًا؟'))return;try{await fetch(SB_URL+'/storage/v1/object/voice/'+x.path,{method:'DELETE',headers:jh()});await api('/rest/v1/voice_notes?id=eq.'+x.id,{method:'DELETE'});d.remove()}catch(e){banner(e.message)}};
+   d.append(h,au,ld,' ',dl);b.append(d)});
+ }catch(e){b.textContent='تعذّر التحميل: '+e.message+' (هل شغّلت voice-setup.sql؟)'}
+}
 async function sgPost(table,rows){
  const r=await fetch(SB_URL+'/rest/v1/'+table,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
  if(!r.ok){let t='';try{t=await r.text()}catch(e){dbg(e)}const er=new Error((t||'').slice(0,160)||String(r.status));er.status=r.status;throw er}
