@@ -3045,9 +3045,11 @@ $('cdlv').onclick=async()=>{
   if(!blob){
    if(url){
     if(isImg(url)){const e=new Image();e.crossOrigin='anonymous';e.src=url;try{await e.decode();v=e}catch(_){v=null}}
-    else{v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.crossOrigin='anonymous';v.src=url;
-    if(!await waitLoad(v,10000))v=null;
-    if(v)await v.play().catch(()=>{v=null})}
+    else{v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;
+    let src=url;try{const bb=bgP&&await bgP;if(bb){if(!bgUrl)bgUrl=URL.createObjectURL(bb);src=bgUrl}else v.crossOrigin='anonymous'}catch(_){v.crossOrigin='anonymous'}   // من نسخة محمّلة محليًا: لا يتعطل بسبب CORS ولا يتقطع بسبب الشبكة
+    v.src=src;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(v);   // عنصر ظاهر (ولو مصغّرًا) حتى لا يوقفه كروم
+    if(!await waitLoad(v,15000)){v.remove();v=null}
+    if(v)await v.play().catch(()=>{v.remove();v=null})}
    }
    const dest=AC.createMediaStreamDestination();
    stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
@@ -3078,6 +3080,7 @@ $('cdlv').onclick=async()=>{
   if(v){try{v.pause()}catch(e){dbg(e)}}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(AC){try{AC.close()}catch(e){dbg(e)}}
+  try{if(v&&v.remove)v.remove()}catch(e){dbg(e)}
   if(bgUrl){try{URL.revokeObjectURL(bgUrl)}catch(e){dbg(e)}}
  }
 };
