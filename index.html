@@ -3018,7 +3018,7 @@ $('cdlv').onclick=async()=>{
     for(let i=0;i<nF;i++){
      if(vcancel)throw new Error('cancel');if(err)throw err;
      const t=i/FPS;
-     if(v&&isFinite(v.duration)&&v.duration>0){const bt=Math.floor(t*Z.bgf)/Z.bgf;if(bt!==lastBt){lastBt=bt;const tt=bt%v.duration;if(Math.abs(v.currentTime-tt)>0.001)await seekTo(v,tt)}}
+     if(v&&isFinite(v.duration)&&v.duration>0){const tt=t%v.duration;if(Math.abs(v.currentTime-tt)>0.001)await seekTo(v,tt)   /* كل إطار يأخذ لحظته الدقيقة: التقريب كان يكرر إطارات ويسبب التقطيع */}
      frame(t);
      const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/FPS)});ve.encode(vf,{keyFrame:i%(FPS*2)===0});vf.close();
      while(ve.encodeQueueSize>4){await tick0();if(err)throw err}
