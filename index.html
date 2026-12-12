@@ -2829,7 +2829,7 @@ const seekTo=(v,t)=>new Promise(ok=>{let d=false,sk=false;const f=()=>{if(d)retu
 const waitLoad=(v,ms)=>new Promise(ok=>{let d=false;const f=r=>{if(d)return;d=true;ok(r)};v.onloadeddata=()=>f(true);v.onerror=()=>f(false);setTimeout(()=>f(false),ms)});
 
 /* ===== قياسات الفيديو، مدة المقطع، قائمة الالتزام ===== */
-const VS={v:[9,16],s:[1,1],h:[16,9]},VQ={1:{s:480,fps:12,br:1200000,bgf:8},2:{s:720,fps:20,br:2500000,bgf:10},3:{s:1080,fps:24,br:5000000,bgf:12}};
+const VS={v:[9,16],s:[1,1],h:[16,9]},VQ={1:{s:480,fps:12,br:1200000,bgf:12},2:{s:720,fps:20,br:2500000,bgf:20},3:{s:1080,fps:24,br:5000000,bgf:24}};
 const ev2=n=>Math.max(2,Math.round(n/2)*2);
 function vsize(){const a=VS[$('csz').value]||VS.v,q=+$('cq').value||2,P=VQ[q]||VQ[2],lo=Math.min(a[0],a[1]);
  return{W:ev2(a[0]/lo*P.s),H:ev2(a[1]/lo*P.s),K:P.s/720,fps:P.fps,br:P.br,bgf:P.bgf,q}}
@@ -3008,7 +3008,7 @@ $('cdlv').onclick=async()=>{
    if(bgP){try{const bb=await bgP;if(bb){bgUrl=URL.createObjectURL(bb);if(isImg(url)){const e=new Image();e.src=bgUrl;try{await e.decode();v=e}catch(_){dbg(_)}
      if(window.ImageDecoder&&/\.(gif|webp|avif|png)(\?|#|$)/i.test(url)){try{const ty=bb.type||'image/'+(url.match(/\.(\w+)(\?|#|$)/)||[])[1],dc=new ImageDecoder({data:await bb.arrayBuffer(),type:ty});await dc.tracks.ready;const n=dc.tracks.selectedTrack.frameCount;if(n>1){const fr=[];let tt=0;for(let k=0;k<Math.min(n,300);k++){const r=await dc.decode({frameIndex:k}),du=Math.max(0.02,(r.image.duration||100000)/1e6);fr.push({t:tt,b:await createImageBitmap(r.image)});tt+=du;r.image.close()}AN={fr,d:tt}}}catch(_){dbg(_)}}
     }else{const e=document.createElement('video');e.muted=true;e.playsInline=true;e.preload='auto';e.src=bgUrl;if(await waitLoad(e,15000))v=e}}}catch(e){dbg(e)}}
-   {const vidBg=!!(AN||(v&&v.tagName!=='IMG'&&isFinite(v.duration)&&v.duration>0));FPS=Math.max(6,Math.min(FPS,vidBg?Z.bgf:8));vc.framerate=FPS}   // لا فائدة من إطارات أكثر مما يتغير فعلًا: صورة ثابتة ٨ إطارات، وفيديو خلفية بقدر تحديثه
+   {const vidBg=!!(AN||(v&&v.tagName!=='IMG'&&isFinite(v.duration)&&v.duration>0));FPS=vidBg?Math.max(FPS,Math.min(Z.fps,Z.bgf)):Math.max(6,Math.min(FPS,8));vc.framerate=FPS}   // لا فائدة من إطارات أكثر مما يتغير فعلًا: صورة ثابتة ٨ إطارات، وفيديو خلفية بقدر تحديثه
    const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},audio:{codec:acodec,numberOfChannels:2,sampleRate:SR},fastStart:'in-memory',firstTimestampBehavior:'offset'});
    let err=null;
    const ve=new VideoEncoder({output:(ch,m)=>muxer.addVideoChunk(ch,m),error:e=>{err=e}});ve.configure(vc);
