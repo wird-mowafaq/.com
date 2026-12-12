@@ -3037,7 +3037,7 @@ $('cdlv').onclick=async()=>{
     return new Blob([muxer.target.buffer],{type:'video/mp4'});
    }finally{try{ve.close()}catch(e){dbg(e)}try{ae.close()}catch(e){dbg(e)}}
   }
-  if(fastOK){
+  if(fastOK&&!(url&&!isImg(url))){   // خلفية فيديو: نسجّلها وهي تعمل بسرعتها الأصلية (سلسة وبجودتها) بدل أخذ لقطات متفرقة منها
    try{blob=await fastRender();ext='mp4';fastUsed=true}
    catch(e){if(e.message==='cancel')throw e;blob=null;v=null;if(rtOK)st.textContent='الطريقة السريعة غير متاحة في متصفحك، سأسجّل بالزمن الحقيقي…';else throw e}
   }
