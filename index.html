@@ -1074,17 +1074,19 @@ function rcLev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;le
 const rcLoose=(e,h)=>e===h||rcLev(e,h)<=Math.max(1,Math.floor(Math.max(e.length,h.length)/3));
 const rcMatch=(e,h)=>e===h||rcLev(e,h)<=Math.floor(Math.max(e.length,h.length)/4);
 /* يطابق الكلمات المسموعة مع المتوقعة بدءًا من p0: كلمة صحيحة، أو مبدّلة، أو متروكة (يُسمح بتجاوز كلمتين) */
-function rcAlign(exp,toks,as){
+function rcAlign(exp,toks,as,fin){
  const st=[],bad=[],rp=[];let p=0,reps=0;const n=exp.length;as=as||[0];
  const sk=()=>{while(p<n&&exp[p]===''){st[p]='ok';p++}};
- const H=toks.map(rcNorm);
+ const H=toks.map(rcNorm);let lastI=-1;H.forEach((x,i)=>{if(x)lastI=i});
+ const pre=(e,h)=>h.length>=2&&e.length>h.length&&e.startsWith(h);   // كلمة نُطق جزؤها فقط (وقف أو قطع في منتصفها)
  for(let ti=0;ti<H.length;ti++){
   const h=H[ti];if(!h)continue;sk();if(p>=n)break;
-  if(rcMatch(exp[p],h)){st[p]='ok';p++;continue}
+  if(rcMatch(exp[p],h)||(ti===lastI&&pre(exp[p],h))){st[p]='ok';p++;continue}
+  if(ti>0&&H[ti-1]&&H[ti-1].length>1&&rcMatch(H[ti-1],h)&&p>0&&st[p-1]==='ok')continue;   // تكرار نفس الكلمة مباشرة (تأتأة/تثبيت): لا يُعدّ خطأ
   /* إعادة الآية: يعود القارئ لبداية آية (الحالية أو السابقتين) أو لأي كلمة قريبة قبله فتُمسح أخطاء ما أعاده ويُحتسب التكرار */
   let q=-1;
   {
-   const sts=as.filter(x=>x<p),cs=[];
+   const sts=as.filter(x=>x<p).slice(-3),cs=[];   // نعيد فقط إلى آخر ٣ آيات، فلا تخدعنا آية متشابهة بعيدة
    sts.slice().reverse().forEach(x=>cs.push(x));
    for(let c=p-1;c>=Math.max(0,p-30);c--)if(!cs.includes(c))cs.push(c);
    const rest=[];for(let j=ti;j<H.length&&rest.length<3;j++)if(H[j])rest.push(H[j]);
@@ -1094,7 +1096,10 @@ function rcAlign(exp,toks,as){
     const isEnd=as.includes(c+1)||c+1>=n;
     if(rest.length<2){if(isEnd&&as.includes(c)){q=c;break}q=-2;break}   // آخر كلمة مسموعة: ننتظر التالية قبل الحكم
     let hit=1;for(let k=1;k<rest.length;k++)if(c+k<n&&exp[c+k]!==''&&rcLoose(exp[c+k],rest[k]))hit++;
-    const ok=isEnd||c+1>=p||(hit>=2&&hit>=rest.length-1);
+    const isSt=as.includes(c);
+    let ok=isEnd||c+1>=p||(isSt?(hit>=2&&hit>=rest.length-1):(hit>=Math.min(3,rest.length)&&hit>=rest.length));   // وسط الآية نطلب تطابق كل الكلمات التالية
+    if(ok){let fw=0;for(let d=0;d<=3&&p+d<n;d++){let f=0;for(let k=0;k<rest.length;k++)if(exp[p+d+k]!==undefined&&exp[p+d+k]!==''&&rcLoose(exp[p+d+k],rest[k]))f++;fw=Math.max(fw,f)}
+     if(fw>=2&&fw>=hit&&!(isSt&&c>=p-1))ok=false}   // لو الكلام المسموع يوافق ما بعد موضعك أكثر مما يوافق الرجوع، فهو تقدّم لا إعادة
     if(ok&&hit>best){best=hit;q=c;if(hit>=rest.length)break}
    }
   }
@@ -1173,7 +1178,7 @@ function rcRender(){
  const toks=RC.base.concat(RC.cur).slice(RC.skip);if(!words.length)return;
  const exp=[];for(let i=RC.p0;i<words.length&&exp.length<toks.length*2+12&&i<RC.p0+4000;i++)exp.push(rcNorm(words[i].textContent));
  const as=[];for(let i=0;i<exp.length;i++){const w=words[RC.p0+i],v=words[RC.p0+i-1];if(i===0||!v||v.dataset.a!==w.dataset.a||v.dataset.s!==w.dataset.s)as.push(i)}
- const r=rcAlign(exp,toks,as);r.rp.forEach(i=>{delete RC.seen[i]});
+ const r=rcAlign(exp,toks,as,RC.fin);r.rp.forEach(i=>{delete RC.seen[i]});
  for(let i=0;i<Math.max(r.st.length,RC.max);i++){const w=words[RC.p0+i];if(!w)continue;const x=r.st[i];w.classList.toggle('rk',x==='ok');w.classList.toggle('rw',x==='bad'||x==='miss')}
  RC.max=r.st.length;RC.last=r;
  const ok=r.st.filter(x=>x==='ok').length,bd=r.bad.length;
@@ -1185,8 +1190,8 @@ function rcRender(){
 }
 async function rcRecStart(){
  try{if(!navigator.mediaDevices||!window.MediaRecorder)return;rcRecDrop();
-  const st=await navigator.mediaDevices.getUserMedia({audio:true});if(!RC.on){st.getTracks().forEach(t=>t.stop());return}
-  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'',ch=[],mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000});
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});if(!RC.on){st.getTracks().forEach(t=>t.stop());return}
+  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'',ch=[],mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});
   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(RC.mr!==mr||!ch.length||!RC.keep)return;const type=(mr.mimeType||mt||'audio/webm').split(';')[0];RC.blob=new Blob(ch,{type});RC.dur=Math.round((Date.now()-RC.t0)/1000);
    if(RC.dur<3||RC.dur>300){RC.blob=null;return}
@@ -1264,7 +1269,7 @@ async function tjStart(){
  if(!tjOwner()){banner('هذه الميزة للمالك فقط، سجّل دخول المالك أولًا');return}
  if(!words.length){banner('افتح سورة واضغط على الكلمة التي ستبدأ منها');return}
  if(!navigator.mediaDevices||!window.MediaRecorder){banner('متصفحك لا يدعم التسجيل الصوتي');return}
- try{TJ.stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dbg(e);banner('اسمح للموقع باستخدام الميكروفون');return}
+ try{TJ.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){dbg(e);banner('اسمح للموقع باستخدام الميكروفون');return}
  tjClear();TJ.chunks=[];const r=new MediaRecorder(TJ.stream);TJ.rec=r;
  r.ondataavailable=e=>{if(e.data&&e.data.size)TJ.chunks.push(e.data)};
  r.onstop=()=>tjSend();r.start();TJ.on=true;$('tjrec').textContent='⏹ إيقاف وتحليل';tjStatus('🔴 اقرأ الآن…');
@@ -2791,9 +2796,9 @@ function voStop(){if(!VO.rec||VO.rec.state==='inactive')return;clearInterval(VO.
 $('vrec').onclick=async()=>{
  if(VO.rec&&VO.rec.state==='recording')return voStop();
  if(!navigator.mediaDevices||!window.MediaRecorder)return voSt('متصفحك لا يدعم التسجيل الصوتي');
- try{VO.st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dbg(e);return voSt('اسمح للموقع باستخدام الميكروفون')}
+ try{VO.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){dbg(e);return voSt('اسمح للموقع باستخدام الميكروفون')}
  voReset();const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
- const r=new MediaRecorder(VO.st,mt?{mimeType:mt,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000});VO.rec=r;
+ const r=new MediaRecorder(VO.st,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});VO.rec=r;
  r.ondataavailable=e=>{if(e.data&&e.data.size)VO.ch.push(e.data)};
  r.onstop=()=>{const type=(r.mimeType||mt||'audio/webm').split(';')[0];VO.blob=new Blob(VO.ch,{type});VO.dur=Math.round((Date.now()-VO.t0)/1000);
   const p=$('vprev');p.src=URL.createObjectURL(VO.blob);p.hidden=false;$('vsend').hidden=false;$('vdel').hidden=false;$('vrec').hidden=true;voSt('استمع ثم اضغط إرسال ('+VO.dur+' ث)')};
