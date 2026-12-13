@@ -2244,18 +2244,21 @@ async function uAuth(isNew){
  }catch(e){st.textContent='تعذّر الاتصال بالإنترنت'}
 }
 $('ugoogle').onclick=()=>{if(!SB_ON)return alert('الحسابات غير مفعّلة بعد');location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)};
-/* العودة من Google: Supabase يعيد المستخدم إلى الموقع ومعه الرموز في الجزء بعد # */
-(async()=>{
- const h=location.hash.replace(/^#/,'');if(!/access_token=/.test(h))return;
- const q=new URLSearchParams(h);history.replaceState(null,'',location.pathname+location.search);
+/* العودة من Google: Supabase يعيد المستخدم إلى الموقع ومعه الرموز في الجزء بعد # (أو الخطأ في الرابط) */
+(()=>{
+ const h=location.hash.replace(/^#/,''),qs=location.search.replace(/^\?/,''),q=new URLSearchParams(h||qs),why=m=>{try{$('ulog').hidden=false;$('ust').textContent=m}catch(e){dbg(e)}banner(m)};
+ if(!/access_token=|error=|error_description=/.test(h+'&'+qs))return;
+ history.replaceState(null,'',location.pathname);
+ const er=q.get('error_description')||q.get('error');if(er&&!q.get('access_token'))return why('تعذّر الدخول بـ Google: '+er.replace(/\+/g,' '));
  const at=q.get('access_token');if(!at)return;
  try{
-  const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB.key,Authorization:'Bearer '+at}}),u=await r.json();if(!r.ok)throw new Error(u.msg||r.status);
-  const m=u.user_metadata||{},nm=(m.full_name||m.name||(u.email||'').split('@')[0]||'حسابي').slice(0,40);
+  const P=JSON.parse(decodeURIComponent(escape(atob(at.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));
+  const m=P.user_metadata||{},nm=(m.full_name||m.name||(P.email||'').split('@')[0]||'حسابي').slice(0,40);
   usr={at,rt:q.get('refresh_token'),exp:Date.now()+((+q.get('expires_in')||3600)-60)*1000,name:nm,g:1};
-  if(m.wird&&!plan){plan=m.wird;localStorage.setItem('wplan',JSON.stringify(plan))}
-  localStorage.setItem('usr',JSON.stringify(usr));$('ulog').hidden=true;refreshAcct();banner('أهلًا '+nm+' 🤍');
- }catch(e){dbg(e);banner('تعذّر الدخول بحساب Google')}
+  if(m.wird&&!plan){plan=m.wird;try{localStorage.setItem('wplan',JSON.stringify(plan))}catch(e){dbg(e)}}
+  try{localStorage.setItem('usr',JSON.stringify(usr))}catch(e){dbg(e);return why('المتصفح يمنع حفظ الدخول (التخزين معطّل)')}
+  $('ulog').hidden=true;refreshAcct();banner('أهلًا '+nm+' 🤍');
+ }catch(e){dbg(e);why('تعذّر قراءة بيانات الدخول من Google')}
 })();
 $('ulogin').onclick=()=>uAuth(false);$('unew').onclick=()=>uAuth(true);
 $('uc').onkeydown=e=>{if(e.key==='Enter')uAuth(false)};
