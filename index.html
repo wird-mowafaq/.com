@@ -2245,7 +2245,7 @@ async function uAuth(isNew){
 }
 $('ugoogle').onclick=()=>{if(!SB_ON)return alert('الحسابات غير مفعّلة بعد');location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)};
 /* العودة من Google: Supabase يعيد المستخدم إلى الموقع ومعه الرموز في الجزء بعد # (أو الخطأ في الرابط) */
-(async()=>{
+window.addEventListener('load',async()=>{
  const h=location.hash.replace(/^#/,''),qs=location.search.replace(/^\?/,''),q=new URLSearchParams(h||qs),why=m=>{try{$('ulog').hidden=false;$('ust').textContent=m}catch(e){dbg(e)}banner(m)};
  if(!/access_token=|error=|error_description=/.test(h+'&'+qs))return;
  history.replaceState(null,'',location.pathname);
@@ -2260,7 +2260,7 @@ $('ugoogle').onclick=()=>{if(!SB_ON)return alert('الحسابات غير مفع
   try{localStorage.setItem('usr',JSON.stringify(usr))}catch(e){dbg(e);return why('المتصفح يمنع حفظ الدخول (التخزين معطّل)')}
   $('ulog').hidden=true;refreshAcct();banner('أهلًا '+nm+' 🤍');
  }catch(e){dbg(e);why('تعذّر إكمال الدخول: '+(e&&e.message||e))}
-})();
+});
 $('ulogin').onclick=()=>uAuth(false);$('unew').onclick=()=>uAuth(true);
 $('uc').onkeydown=e=>{if(e.key==='Enter')uAuth(false)};
 /* ===== تنبيه الورد اليومي =====
