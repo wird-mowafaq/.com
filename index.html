@@ -461,7 +461,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 <button id="kclose" class="btn">آمين</button></div></div>
 <div id="ulog" hidden><div class="admbox"><div class="admhead"><b>👤 حسابي في الموقع</b><button id="ux" class="round" aria-label="إغلاق">✕</button></div>
 <p id="gmsg" class="ld" hidden style="padding:0 0 10px;color:var(--gold)">🤍 أهلًا بك في وِرد. سجّل دخولك للمتابعة — الحساب مجاني.</p><p class="ld" style="padding:0 0 10px;font-size:.85rem">⚠️ هذا حساب خاص بموقع «وِرد» وحده، ولا علاقة له بقوقل. لا تكتب كلمة سر بريدك أو أي حساب آخر.</p><input id="un" aria-label="اسمك (حرفان فأكثر)" placeholder="اسمك (حرفان فأكثر)" autocomplete="username"><input id="uc" aria-label="كود سري (6 خانات فأكثر)" type="password" dir="ltr" placeholder="كود سري (6 خانات فأكثر)" autocomplete="current-password">
-<button id="ulogin" class="btn">دخول</button><button id="unew" class="btn">إنشاء حساب جديد</button>
+<button id="ugoogle" class="btn" type="button" style="width:100%;margin-bottom:10px;background:#fff;color:#222;font-weight:700">🔵 الدخول بحساب Google</button><button id="ulogin" class="btn">دخول</button><button id="unew" class="btn">إنشاء حساب جديد</button>
 <div id="ust" style="color:var(--mist);min-height:1.4em;font-size:.92rem"></div>
 <button id="ustaffgo" class="btn" hidden style="margin-top:6px">🔐 دخول المالك أو الأدمن</button><p class="ld" style="padding:6px 0 0;font-size:.82rem">الحساب مجاني ولا يحتاج بريدًا إلكترونيًا. احفظ كودك جيدًا، فلا توجد طريقة لاسترجاعه.</p></div></div>
 <div id="side" hidden><div class="sbox"><div class="admhead"><b>📱 حسابات المالك</b><button id="sidex" class="round" aria-label="إغلاق">✕</button></div>
@@ -2243,6 +2243,20 @@ async function uAuth(isNew){
   refreshAcct();banner('أهلًا '+n+' 🤍');if($('wird').style.display==='block')renderW();
  }catch(e){st.textContent='تعذّر الاتصال بالإنترنت'}
 }
+$('ugoogle').onclick=()=>{if(!SB_ON)return alert('الحسابات غير مفعّلة بعد');location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)};
+/* العودة من Google: Supabase يعيد المستخدم إلى الموقع ومعه الرموز في الجزء بعد # */
+(async()=>{
+ const h=location.hash.replace(/^#/,'');if(!/access_token=/.test(h))return;
+ const q=new URLSearchParams(h);history.replaceState(null,'',location.pathname+location.search);
+ const at=q.get('access_token');if(!at)return;
+ try{
+  const r=await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB.key,Authorization:'Bearer '+at}}),u=await r.json();if(!r.ok)throw new Error(u.msg||r.status);
+  const m=u.user_metadata||{},nm=(m.full_name||m.name||(u.email||'').split('@')[0]||'حسابي').slice(0,40);
+  usr={at,rt:q.get('refresh_token'),exp:Date.now()+((+q.get('expires_in')||3600)-60)*1000,name:nm,g:1};
+  if(m.wird&&!plan){plan=m.wird;localStorage.setItem('wplan',JSON.stringify(plan))}
+  localStorage.setItem('usr',JSON.stringify(usr));$('ulog').hidden=true;refreshAcct();banner('أهلًا '+nm+' 🤍');
+ }catch(e){dbg(e);banner('تعذّر الدخول بحساب Google')}
+})();
 $('ulogin').onclick=()=>uAuth(false);$('unew').onclick=()=>uAuth(true);
 $('uc').onkeydown=e=>{if(e.key==='Enter')uAuth(false)};
 /* ===== تنبيه الورد اليومي =====
