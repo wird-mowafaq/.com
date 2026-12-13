@@ -1191,9 +1191,9 @@ function rcRender(){
 async function rcRecStart(){
  try{if(!navigator.mediaDevices||!window.MediaRecorder)return;rcRecDrop();
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});if(!RC.on){st.getTracks().forEach(t=>t.stop());return}
-  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'',ch=[],mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});
+  const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'',ch=[],mc=micChain(st),mr=new MediaRecorder(mc.stream,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});
   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(RC.mr!==mr||!ch.length||!RC.keep)return;const type=(mr.mimeType||mt||'audio/webm').split(';')[0];RC.blob=new Blob(ch,{type});RC.dur=Math.round((Date.now()-RC.t0)/1000);
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());mc.close();if(RC.mr!==mr||!ch.length||!RC.keep)return;const type=(mr.mimeType||mt||'audio/webm').split(';')[0];RC.blob=new Blob(ch,{type});RC.dur=Math.round((Date.now()-RC.t0)/1000);
    if(RC.dur<3||RC.dur>300){RC.blob=null;return}
    try{URL.revokeObjectURL($('rcprev').src)}catch(e){dbg(e)}$('rcprev').src=URL.createObjectURL(RC.blob);$('rcvo').hidden=false;$('rcsend').hidden=false;$('rcvst').textContent='('+RC.dur+' ث)';if(RC.auto){RC.auto=false;if($('rcname').value.trim().length>=2)$('rcsend').click();else{$('rcvst').textContent='اكتب اسمك ثم اضغط إرسال';$('rcname').focus()}}};
   RC.mr=mr;RC.keep=true;RC.t0=Date.now();mr.start();
@@ -2806,16 +2806,23 @@ async function renderSug(){
    صفوف events تبدأ بـ «§sug:» فتُستثنى من الإحصاءات تلقائيًا. الاقتراح الطويل يُقسَّم لقطع ≤180 حرفًا ويُجمع عند القراءة. */
 
 /* تسجيل صوتي يرسله أي زائر للمالك: الملف في مخزن Supabase (bucket: voice) وصفّه في الجدول voice_notes — الإعداد في voice-setup.sql */
+/* سلسلة معالجة ثابتة للتسجيل: ضاغط ديناميكي يقلّل الفرق بين الصوت العالي والخافت ثم تضخيم ثابت ٠٫٩، فيبقى المستوى متقاربًا مهما اختلف بعدك عن المايك */
+function micChain(st){
+ try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),src=ac.createMediaStreamSource(st),cp=ac.createDynamicsCompressor(),g=ac.createGain(),d=ac.createMediaStreamDestination();
+  cp.threshold.value=-36;cp.knee.value=24;cp.ratio.value=6;cp.attack.value=.005;cp.release.value=.25;g.gain.value=.9;
+  src.connect(cp);cp.connect(g);g.connect(d);return{stream:d.stream,close:()=>{try{ac.close()}catch(e){dbg(e)}}}}
+ catch(e){dbg(e);return{stream:st,close:()=>{}}}
+}
 const VO={rec:null,st:null,ch:[],blob:null,t0:0,timer:null};
 const voSt=t=>{$('vst').textContent=t};
 function voReset(){VO.blob=null;VO.ch=[];$('vprev').hidden=true;try{URL.revokeObjectURL($('vprev').src)}catch(e){dbg(e)}$('vprev').removeAttribute('src');$('vsend').hidden=true;$('vdel').hidden=true;$('vrec').hidden=false;$('vrec').textContent='⏺ ابدأ التسجيل'}
-function voStop(){if(!VO.rec||VO.rec.state==='inactive')return;clearInterval(VO.timer);try{VO.rec.stop()}catch(e){dbg(e)}try{VO.st&&VO.st.getTracks().forEach(t=>t.stop())}catch(e){dbg(e)}}
+function voStop(){if(!VO.rec||VO.rec.state==='inactive')return;clearInterval(VO.timer);try{VO.rec.stop()}catch(e){dbg(e)}try{VO.st&&VO.st.getTracks().forEach(t=>t.stop());VO.ch0&&VO.ch0.close()}catch(e){dbg(e)}}
 $('vrec').onclick=async()=>{
  if(VO.rec&&VO.rec.state==='recording')return voStop();
  if(!navigator.mediaDevices||!window.MediaRecorder)return voSt('متصفحك لا يدعم التسجيل الصوتي');
  try{VO.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){dbg(e);return voSt('اسمح للموقع باستخدام الميكروفون')}
  voReset();const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
- const r=new MediaRecorder(VO.st,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});VO.rec=r;
+ VO.ch0=micChain(VO.st);const r=new MediaRecorder(VO.ch0.stream,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});VO.rec=r;
  r.ondataavailable=e=>{if(e.data&&e.data.size)VO.ch.push(e.data)};
  r.onstop=()=>{const type=(r.mimeType||mt||'audio/webm').split(';')[0];VO.blob=new Blob(VO.ch,{type});VO.dur=Math.round((Date.now()-VO.t0)/1000);
   const p=$('vprev');p.src=URL.createObjectURL(VO.blob);p.hidden=false;$('vsend').hidden=false;$('vdel').hidden=false;$('vrec').hidden=true;voSt('استمع ثم اضغط إرسال ('+VO.dur+' ث)')};
