@@ -438,7 +438,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
     <button id="amclear" class="btn red" type="button" hidden>🗑 حذف كل الرسائل</button>
    </div>
    <div id="astaffbox" hidden>
-    <h3>الأدمن</h3><div id="astaff"></div>
+    <h3>الأدمن</h3><p class="ld" style="padding:0 0 8px;font-size:.85rem">كود الأدمن لا يُحفظ في أي مكان بشكل مقروء (يُخزَّن مشفّرًا)، لذلك لا يمكن عرضه. إن نسيه أنشئ له «🔑 كود جديد» وسلّمه إياه.</p><div id="astaff"></div>
     <input id="sname" aria-label="اسم الأدمن الجديد" placeholder="اسم الأدمن الجديد">
     <input id="scode" aria-label="كود الأدمن (12 خانة فأكثر: حروف وأرقام)" dir="ltr" placeholder="كود الأدمن (12 خانة فأكثر: حروف وأرقام)">
     <button id="sadd" class="btn">➕ تعيين أدمن</button>
@@ -1963,6 +1963,20 @@ async function renderStaff(){
    const c=document.createElement('input');c.type='checkbox';c.checked=!!x[k];c.style.cssText='width:auto;min-width:0;margin:0 4px;flex:0 0 auto';
    c.onchange=async()=>{try{await api('/rest/v1/staff?email=eq.'+encodeURIComponent(x.email),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({[k]:c.checked})})}catch(e){astat(e.message,1);c.checked=!c.checked}};
    lb.append(c,l);row.append(lb)});
+  row.append(mkbtn('✏ الاسم',0,async()=>{const n=(prompt('الاسم الجديد للأدمن:',x.name)||'').trim();if(!n||n===x.name)return;
+   try{await api('/rest/v1/staff?email=eq.'+encodeURIComponent(x.email),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:n})});astat('تم تغيير الاسم ✓');renderStaff()}catch(e){astat(e.message,1)}}));
+  row.append(mkbtn('🔑 كود جديد',0,async()=>{
+   if(!confirm('سيُنشأ كود جديد لـ '+x.name+' ويبطل كوده الحالي فورًا (يُخرَج إن كان داخلًا). متابعة؟'))return;
+   const nc=genCode();
+   try{
+    const nm=await mail(nc);
+    await fetch(SB_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({email:nm,password:nc})}).catch(dbg);
+    await api('/rest/v1/staff',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({email:nm,name:x.name,role:'admin',up:!!x.up,del:!!x.del,stats:!!x.stats})});
+    await api('/rest/v1/staff?email=eq.'+encodeURIComponent(x.email),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+    try{await navigator.clipboard.writeText(nc)}catch(e){dbg(e)}
+    prompt('الكود الجديد لـ '+x.name+' (نُسخ تلقائيًا، أعطه إياه الآن — لن يظهر ثانية):',nc);
+    renderStaff();astat('تم إنشاء كود جديد لـ '+x.name+' ✓');
+   }catch(e){astat(e.message,1)}}));
   row.append(mkbtn('فصل',1,async()=>{if(!confirm('فصل '+x.name+'؟ سيفقد كل صلاحياته فورًا.'))return;
    try{await api('/rest/v1/staff?email=eq.'+encodeURIComponent(x.email),{method:'DELETE',headers:{Prefer:'return=minimal'}});renderStaff()}catch(e){astat(e.message,1)}}));
   box.append(row);
