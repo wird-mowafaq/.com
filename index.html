@@ -2893,14 +2893,15 @@ async function renderVoice(){
 }
 /* ردود المالك: جدول sug_replies (sug-replies.sql). الزائر يراها بالاسم الذي كتبه عبر الدالة my_replies */
 async function ownerReply(who,ref,what){
- if(!who||String(who).trim().length<2)return alert('هذه الرسالة بلا اسم، لا يمكن توجيه رد لها.');
- const t=(prompt('الرد على «'+who+'» ('+String(what||'').slice(0,40)+'):','تم حل المشكلة ✓')||'').trim();if(!t)return;
- try{await sgPost('sug_replies',{to_who:String(who).trim(),ref,reply:t.slice(0,1000)});banner('وصل ردّك إلى '+who+' ✓')}catch(e){banner('تعذّر الرد: '+sgWhy(e)+' (هل شغّلت sug-replies.sql؟)')}
+ const named=who&&String(who).trim().length>=2,q=String(what||'').replace(/\s+/g,' ').slice(0,50);
+ if(!named&&!confirm('هذه الرسالة القديمة بلا اسم، فلا نعرف صاحبها.\nسيظهر ردّك لكل الزوار مع اقتباس قصير من الرسالة ليتعرّف عليها صاحبها. متابعة؟'))return;
+ const t=(prompt(named?'الرد على «'+who+'» ('+q.slice(0,40)+'):':'الرد العام على: «'+q+'»','تم حل المشكلة ✓')||'').trim();if(!t)return;
+ try{await sgPost('sug_replies',{to_who:named?String(who).trim():'**',ref,reply:(named?t:'ردًّا على «'+q+(q.length>=50?'…':'')+'»: '+t).slice(0,1000)});banner(named?'وصل ردّك إلى '+who+' ✓':'نُشر الرد للجميع ✓')}catch(e){banner('تعذّر الرد: '+sgWhy(e)+' (هل شغّلت sug-replies.sql؟)')}
 }
 const myNames=()=>{const a=[];try{a.push(localStorage.getItem('voname'))}catch(e){dbg(e)}if(usr&&usr.name)a.push(usr.name);return[...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=2))]};
 let REPS=[];
 async function checkReplies(){
- if(!SB_ON)return;const names=myNames();if(!names.length)return;
+ if(!SB_ON)return;const names=myNames();if(!names.length)names.push('زائر');
  try{
   const all=[];for(const n of names){const r=await fetch(SB_URL+'/rest/v1/rpc/my_replies',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({nm:n})});if(r.ok)all.push(...await r.json())}
   const m={};all.forEach(x=>m[x.id]=x);REPS=Object.values(m).sort((a,b)=>b.id-a.id);

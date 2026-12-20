@@ -13,12 +13,13 @@ create policy sr_ins on public.sug_replies for insert to authenticated with chec
 create policy sr_sel on public.sug_replies for select to authenticated using (public.me_role()='owner');
 create policy sr_del on public.sug_replies for delete to authenticated using (public.me_role()='owner');
 
+-- ردود الرسائل القديمة بلا اسم تُخزَّن بـ to_who = '**' فتظهر للجميع
 -- الزائر يقرأ الردود الموجّهة لاسمه فقط عبر هذه الدالة (لا وصول مباشر للجدول)
 create or replace function public.my_replies(nm text)
 returns table(id bigint, ref text, reply text, created timestamptz)
 language sql security definer set search_path = public as $$
  select r.id, r.ref, r.reply, r.created from public.sug_replies r
- where length(btrim(nm)) >= 2 and lower(btrim(r.to_who)) = lower(btrim(nm))
+ where r.to_who = '**' or (length(btrim(nm)) >= 2 and lower(btrim(r.to_who)) = lower(btrim(nm)))
  order by r.id desc limit 50
 $$;
 revoke all on function public.my_replies(text) from public;
