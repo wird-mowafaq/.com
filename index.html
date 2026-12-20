@@ -152,6 +152,7 @@ select,input,.btn{flex:1;min-width:150px;background:var(--card);border:1px solid
 #reader.tools #toast{top:130px}
 #rrec{min-width:0;max-width:min(46vw,340px);height:46px;padding:0 16px;background:rgba(0,0,0,.45);color:#eef3ee;border:1px solid rgba(255,255,255,.3);border-radius:23px;font-family:inherit;font-size:.95rem;cursor:pointer}
 #rrec option{color:#111;background:#fff}
+#nav .btn.dot{position:relative}#nav .btn.dot::after{content:'';position:absolute;top:4px;inset-inline-end:4px;width:11px;height:11px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--bg,#0e2623)}
 #rrot{flex:0 0 auto;min-width:46px;height:46px;padding:0 12px;border-radius:23px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);color:#eef3ee;font-size:1.05rem;cursor:pointer;font-family:inherit}
 #rrecbtn{flex:0 0 auto;min-width:46px;height:46px;padding:0 12px;border-radius:23px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);color:#ff5a5a;font-size:1.05rem;cursor:pointer;font-family:inherit}
 #rrecbtn.on{background:#c62828;color:#fff;border-color:#c62828}
@@ -302,7 +303,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
  <button id="fddl" class="btn">⬇ تنزيل السورة MP3</button>
  <p id="fdst" class="ld" style="padding:8px 0 0;line-height:2"></p></div></main>
 <main id="me"><div class="wbox"><h3>📊 نشاطي اليوم</h3><div id="mebody"></div></div><div class="wbox"><h3>👤 حسابي</h3><button id="gbtn2" class="btn"></button></div></main>
-<main id="sug"><div class="wbox"><h3>💡 صندوق الاقتراحات</h3><p class="ld" style="padding:0 0 8px">اكتب اقتراحك أو ملاحظتك أو أي مشكلة وجدتها، وسيصل إلى مالك الموقع.</p><textarea id="sbody" aria-label="اقتراحك…" maxlength="1000" rows="5" placeholder="اقتراحك…"></textarea><button id="ssend" class="btn">إرسال</button><p id="sst" class="ld" style="padding:4px 0"></p></div>
+<main id="sug"><div id="myrep" class="wbox" hidden><h3>🔔 ردود المالك عليك</h3><div id="myrepl"></div></div><div class="wbox"><h3>💡 صندوق الاقتراحات</h3><p class="ld" style="padding:0 0 8px">اكتب اقتراحك أو ملاحظتك أو أي مشكلة وجدتها، وسيصل إلى مالك الموقع.</p><input id="sname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:8px"><textarea id="sbody" aria-label="اقتراحك…" maxlength="1000" rows="5" placeholder="اقتراحك…"></textarea><button id="ssend" class="btn">إرسال</button><p id="sst" class="ld" style="padding:4px 0"></p></div>
 <div class="wbox"><h3>🎙 سجّل صوتك وأرسله لمالك الموقع</h3><p class="ld" style="padding:0 0 8px">سجّل تلاوتك أو رسالتك الصوتية (حتى ٣ دقائق) واسمعها قبل الإرسال.</p><input id="vname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:8px"><button id="vrec" class="btn" type="button">⏺ ابدأ التسجيل</button> <button id="vsend" class="btn" type="button" hidden>📤 إرسال للمالك</button> <button id="vdel" class="btn red" type="button" hidden>🗑 إعادة</button><audio id="vprev" controls hidden style="width:100%;margin-top:8px"></audio><p id="vst" class="ld" style="padding:4px 0"></p></div>
 <div id="sown" class="wbox" hidden><h3>📥 الاقتراحات الواردة (للمالك)</h3><div id="slist"></div><h3 style="margin-top:14px">🎙 التسجيلات الواردة (للمالك)</h3><div id="vlist"></div></div></main>
 <main id="stats"><div class="wbox"><h3>📈 الإحصاءات</h3><div id="stbody"></div></div></main>
@@ -2814,6 +2815,7 @@ const ACTK='§act';
 function logAct(k){if(!SB_ON)return;fetch(SB_URL+'/rest/v1/events',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({kind:'visit',reciter:ACTK,surah:k,who:whoName(),dev:DEV})}).catch(dbg)}
 async function renderSug(){
  $('sst').textContent='';$('sown').hidden=!isOwner();
+ checkReplies().then(()=>{drawReplies();setTimeout(markRepliesSeen,2500)});
  if(!isOwner())return;
  renderVoice();
  const b=$('slist');b.textContent='جارٍ التحميل…';
@@ -2825,7 +2827,7 @@ async function renderSug(){
   L2.forEach(x=>{const d=document.createElement('div');d.className='wbox';d.style.cssText='background:var(--bg);margin-bottom:8px';
    const h=document.createElement('div');h.className='ld';h.style.padding='0 0 4px';h.textContent='👤 '+(x.who||'مجهول')+' — '+(x.created||'').slice(0,10);
    const t=document.createElement('div');t.style.cssText='white-space:pre-wrap;line-height:1.9;margin-bottom:8px';t.textContent=x.body||'';
-   d.append(h,t,mkbtn('تمت القراءة ✓',0,()=>{seen.push(x.id);try{localStorage.setItem('sgseen2',JSON.stringify(seen.slice(-500)))}catch(e){dbg(e)}renderSug()}));b.append(d)});
+   d.append(h,t,mkbtn('💬 رد',0,()=>ownerReply(x.who,'s'+x.id,x.body)),' ',mkbtn('تمت القراءة ✓',0,()=>{seen.push(x.id);try{localStorage.setItem('sgseen2',JSON.stringify(seen.slice(-500)))}catch(e){dbg(e)}renderSug()}));b.append(d)});
  }catch(e){b.textContent='تعذّر التحميل: '+e.message}
 }
 /* إرسال الاقتراح: الجدول suggestions أولًا، وإن لم يكن موجودًا أو رفض الإدخال نحفظه في جدول events الموجود (لا يحتاج أي تعديل في قاعدة البيانات).
@@ -2857,7 +2859,7 @@ $('vrec').onclick=async()=>{
 };
 $('vdel').onclick=()=>{voReset();voSt('')};
 const voName=el=>{try{if(el.value.trim())localStorage.setItem('voname',el.value.trim())}catch(e){dbg(e)}return el.value.trim()};
-(()=>{let n='';try{n=localStorage.getItem('voname')||''}catch(e){dbg(e)}if(n){$('vname').value=n;$('rcname').value=n}})();
+(()=>{let n='';try{n=localStorage.getItem('voname')||''}catch(e){dbg(e)}if(n){$('vname').value=n;$('rcname').value=n;$('sname').value=n}})();
 async function voUpload(blob,dur,out,nameEl){
  const nm=voName(nameEl);if(nm.length<2){out('اكتب اسمك أولًا ليعرفك المالك');nameEl.focus();return false}
  if(Date.now()-(+localStorage.getItem('vot')||0)<60000){out('انتظر دقيقة قبل إرسال تسجيل آخر');return false}
@@ -2886,9 +2888,39 @@ async function renderVoice(){
    ld.onclick=load;
    const dl=document.createElement('button');dl.className='btn red';dl.type='button';dl.textContent='🗑 حذف';
    dl.onclick=async()=>{if(!confirm('حذف هذا التسجيل نهائيًا؟'))return;try{await fetch(SB_URL+'/storage/v1/object/voice/'+x.path,{method:'DELETE',headers:jh()});await api('/rest/v1/voice_notes?id=eq.'+x.id,{method:'DELETE'});d.remove()}catch(e){banner(e.message)}};
-   d.append(h,au,ld,' ',dl);b.append(d)});
+   const rp=mkbtn('💬 رد',0,()=>ownerReply(x.who,'v'+x.id,'🎙 تسجيل صوتي'));d.append(h,au,ld,' ',rp,' ',dl);b.append(d)});
  }catch(e){b.textContent='تعذّر التحميل: '+e.message+' (هل شغّلت voice-setup.sql؟)'}
 }
+/* ردود المالك: جدول sug_replies (sug-replies.sql). الزائر يراها بالاسم الذي كتبه عبر الدالة my_replies */
+async function ownerReply(who,ref,what){
+ if(!who||String(who).trim().length<2)return alert('هذه الرسالة بلا اسم، لا يمكن توجيه رد لها.');
+ const t=(prompt('الرد على «'+who+'» ('+String(what||'').slice(0,40)+'):','تم حل المشكلة ✓')||'').trim();if(!t)return;
+ try{await sgPost('sug_replies',{to_who:String(who).trim(),ref,reply:t.slice(0,1000)});banner('وصل ردّك إلى '+who+' ✓')}catch(e){banner('تعذّر الرد: '+sgWhy(e)+' (هل شغّلت sug-replies.sql؟)')}
+}
+const myNames=()=>{const a=[];try{a.push(localStorage.getItem('voname'))}catch(e){dbg(e)}if(usr&&usr.name)a.push(usr.name);return[...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=2))]};
+let REPS=[];
+async function checkReplies(){
+ if(!SB_ON)return;const names=myNames();if(!names.length)return;
+ try{
+  const all=[];for(const n of names){const r=await fetch(SB_URL+'/rest/v1/rpc/my_replies',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({nm:n})});if(r.ok)all.push(...await r.json())}
+  const m={};all.forEach(x=>m[x.id]=x);REPS=Object.values(m).sort((a,b)=>b.id-a.id);
+ }catch(e){dbg(e);return}
+ const seen=WL('repseen',[]),unread=REPS.filter(x=>!seen.includes(x.id)).length;
+ document.querySelectorAll('#nav .btn[data-p="g"]').forEach(b=>b.classList.toggle('dot',unread>0));
+ drawReplies();
+}
+function drawReplies(){
+ const box=$('myrep'),l=$('myrepl');box.hidden=!REPS.length;l.innerHTML='';
+ const seen=WL('repseen',[]);
+ REPS.forEach(x=>{const d=document.createElement('div');d.style.cssText='border-bottom:1px solid var(--line,#2c5750);padding:6px 0;white-space:pre-wrap';
+  d.textContent=((seen.includes(x.id)?'':'🔴 ')+'💬 '+x.reply+'  — '+(x.created||'').slice(0,10));l.append(d)});
+}
+function markRepliesSeen(){
+ const ids=REPS.map(x=>x.id);if(!ids.length)return;
+ try{localStorage.setItem('repseen',JSON.stringify(ids.slice(-200)))}catch(e){dbg(e)}
+ document.querySelectorAll('#nav .btn[data-p="g"]').forEach(b=>b.classList.remove('dot'));
+}
+setTimeout(checkReplies,2500);setInterval(checkReplies,300000);
 async function sgPost(table,rows){
  const r=await fetch(SB_URL+'/rest/v1/'+table,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rows)});
  if(!r.ok){let t='';try{t=await r.text()}catch(e){dbg(e)}const er=new Error((t||'').slice(0,160)||String(r.status));er.status=r.status;throw er}
@@ -2904,11 +2936,13 @@ async function sgLoad(){
  out.sort((a,b)=>String(b.created).localeCompare(String(a.created)));return out;
 }
 $('ssend').onclick=async()=>{
- const body=$('sbody').value.trim(),st=$('sst');
+ const body=$('sbody').value.trim(),st=$('sst'),nmv=$('sname').value.trim();
+ if(nmv.length<2){$('sname').focus();return st.textContent='اكتب اسمك أولًا ليعرفك المالك ويردّ عليك'}
  if(body.length<2)return st.textContent='اكتب اقتراحك أولًا';
+ try{localStorage.setItem('voname',nmv)}catch(e){dbg(e)}
  if(Date.now()-(+localStorage.getItem('sgt')||0)<30000)return st.textContent='انتظر نصف دقيقة قبل إرسال اقتراح آخر';
  st.textContent='جارٍ الإرسال…';
- const txt=body.slice(0,1000),who=(whoName()||'').slice(0,60)||null;
+ const txt=body.slice(0,1000),who=nmv.slice(0,60);
  try{
   try{await sgPost('suggestions',{body:txt,who})}
   catch(e1){
