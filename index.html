@@ -2896,7 +2896,7 @@ async function ownerReply(who,ref,what){
  const named=who&&String(who).trim().length>=2,q=String(what||'').replace(/\s+/g,' ').slice(0,50);
  if(!named&&!confirm('هذه الرسالة القديمة بلا اسم، فلا نعرف صاحبها.\nسيظهر ردّك لكل الزوار مع اقتباس قصير من الرسالة ليتعرّف عليها صاحبها. متابعة؟'))return;
  const t=(prompt(named?'الرد على «'+who+'» ('+q.slice(0,40)+'):':'الرد العام على: «'+q+'»','تم حل المشكلة ✓')||'').trim();if(!t)return;
- try{await sgPost('sug_replies',{to_who:named?String(who).trim():'**',ref,reply:(named?t:'ردًّا على «'+q+(q.length>=50?'…':'')+'»: '+t).slice(0,1000)});banner(named?'وصل ردّك إلى '+who+' ✓':'نُشر الرد للجميع ✓')}catch(e){banner('تعذّر الرد: '+sgWhy(e)+' (هل شغّلت sug-replies.sql؟)')}
+ try{await api('/rest/v1/sug_replies',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({to_who:named?String(who).trim():'**',ref,reply:(named?t:'ردًّا على «'+q+(q.length>=50?'…':'')+'»: '+t).slice(0,1000)})});banner(named?'وصل ردّك إلى '+who+' ✓':'نُشر الرد للجميع ✓')}catch(e){banner('تعذّر الرد: '+sgWhy(e)+' (هل شغّلت sug-replies.sql؟)')}
 }
 const myNames=()=>{const a=[];try{a.push(localStorage.getItem('voname'))}catch(e){dbg(e)}if(usr&&usr.name)a.push(usr.name);return[...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=2))]};
 let REPS=[];
