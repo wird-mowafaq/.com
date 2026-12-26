@@ -14,4 +14,3 @@
 `surah/` و`adhkar.html` و`khatmah-dua.html` و`ayat-al-kursi.html` وتنسيقها `pages.css`.
 نص القرآن من Tanzil (https://tanzil.net) دون تعديل، عدا فصل البسملة عن الآية الأولى.
 
-`tajweed-function.ts` دالة Supabase لمستمع التجويد.
