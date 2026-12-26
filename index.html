@@ -304,7 +304,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
  <p id="fdst" class="ld" style="padding:8px 0 0;line-height:2"></p></div></main>
 <main id="me"><div class="wbox"><h3>📊 نشاطي اليوم</h3><div id="mebody"></div></div><div class="wbox"><h3>👤 حسابي</h3><button id="gbtn2" class="btn"></button></div></main>
 <main id="sug"><div id="myrep" class="wbox" hidden><h3>🔔 ردود المالك عليك</h3><div id="myrepl"></div></div><div class="wbox"><h3>💡 صندوق الاقتراحات</h3><p class="ld" style="padding:0 0 8px">اكتب اقتراحك أو ملاحظتك أو أي مشكلة وجدتها، وسيصل إلى مالك الموقع.</p><input id="sname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:8px"><textarea id="sbody" aria-label="اقتراحك…" maxlength="1000" rows="5" placeholder="اقتراحك…"></textarea><button id="ssend" class="btn">إرسال</button><p id="sst" class="ld" style="padding:4px 0"></p></div>
-<div class="wbox"><h3>🎙 سجّل صوتك وأرسله لمالك الموقع</h3><p class="ld" style="padding:0 0 8px">سجّل تلاوتك أو رسالتك الصوتية (حتى ٣ دقائق) واسمعها قبل الإرسال.</p><input id="vname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:8px"><button id="vrec" class="btn" type="button">⏺ ابدأ التسجيل</button> <button id="vsend" class="btn" type="button" hidden>📤 إرسال للمالك</button> <button id="vdel" class="btn red" type="button" hidden>🗑 إعادة</button><audio id="vprev" controls hidden style="width:100%;margin-top:8px"></audio><p id="vst" class="ld" style="padding:4px 0"></p></div>
+<div class="wbox"><h3>🎙 سجّل صوتك وأرسله لمالك الموقع</h3><p class="ld" style="padding:0 0 8px">سجّل تلاوتك أو رسالتك الصوتية (حتى ٣ دقائق) واسمعها قبل الإرسال.</p><input id="vname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:8px"><button id="vrec" class="btn" type="button">⏺ ابدأ التسجيل</button> <button id="vsend" class="btn" type="button" hidden>📤 إرسال للمالك</button> <button id="vdel" class="btn red" type="button" hidden>🗑 إعادة</button><p id="vprevl" class="ld" hidden style="padding:6px 0 0"><b>🎧 اسمع تسجيلك قبل الإرسال:</b></p><audio id="vprev" controls hidden style="width:100%;margin-top:8px"></audio><p id="vst" class="ld" style="padding:4px 0"></p></div>
 <div id="sown" class="wbox" hidden><h3>📥 الاقتراحات الواردة (للمالك)</h3><div id="slist"></div><h3 style="margin-top:14px">🎙 التسجيلات الواردة (للمالك)</h3><div id="vlist"></div></div></main>
 <main id="stats"><div class="wbox"><h3>📈 الإحصاءات</h3><div id="stbody"></div></div></main>
 <main id="wird">
@@ -390,7 +390,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
  <div id="tjkb" class="rch"><input id="tjkey" type="password" autocomplete="off" placeholder="مفتاح Gemini — يُحفظ على جهازك فقط" style="flex:1;min-width:0;height:36px;border-radius:8px;background:rgba(255,255,255,.08);color:inherit;border:1px solid var(--line);padding:0 8px"><button id="tjsave" class="btn" type="button">حفظ المفتاح</button></div>
  <div id="tjsum"></div><div id="tjl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">انقر كلمة في المصحف لتحديد الآية، ثم سجّل تلاوتها. التحليل آلي إرشادي وقد يخطئ، وليس بديلًا عن معلّم متقن.</p></div>
 <div id="rcal" hidden></div>
-<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><button id="rcfin" class="btn" type="button">📤 إنهاء وإرسال للمالك</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcvo" hidden style="padding:6px 0"><input id="rcname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك قبل الإرسال (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:6px"><audio id="rcprev" controls style="width:100%"></audio><button id="rcsend" class="btn" type="button">📤 أرسل تسجيل تسميعي للمالك</button> <span id="rcvst" class="ld"></span></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
+<div id="rcp" hidden><div class="rch"><b>🎙 تصحيح التلاوة</b><span id="rcs"></span><button id="rcfix" class="btn" type="button" aria-label="الإيقاف عند الخطأ وسماع الصحيح">🔊 عند الخطأ: يوقف ويسمّعك الصحيح</button><button id="rceye" class="btn" type="button" aria-label="إظهار أو إخفاء المصحف">إظهار المصحف</button><button id="rcrst" class="btn" type="button" aria-label="إعادة القراءة من البداية">↺ من البداية</button><button id="rcstop" class="btn" type="button">⏸ إيقاف</button><label id="rcrecl" class="btn" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input id="rcrec" type="checkbox"> سجّل تسميعي لأرسله للمالك</label><button id="rcfin" class="btn" type="button" hidden>⏹ إنهاء وسماع التسجيل</button><button id="rcx" class="btn x" type="button" aria-label="إغلاق">✕</button></div><div id="rcvo" hidden style="padding:6px 0"><p class="ld" style="padding:0 0 4px"><b>🎧 اسمع تسجيلك أولًا، ثم أرسله إن رضيت عنه:</b></p><input id="rcname" type="text" maxlength="40" autocomplete="name" placeholder="✏ اكتب اسمك قبل الإرسال (مطلوب)" aria-label="اسمك" style="width:100%;margin-bottom:6px"><audio id="rcprev" controls style="width:100%"></audio><button id="rcsend" class="btn" type="button">📤 أرسل تسجيل تسميعي للمالك</button> <span id="rcvst" class="ld"></span></div><div id="rcsum"></div><div id="rcl"></div><p class="ld" style="padding:4px 0;font-size:.78rem">المقارنة تعتمد على التعرف الصوتي في المتصفح (يحتاج إنترنت وميكروفون) وقد يخطئ أحيانًا؛ للتجويد راجع معلّمًا.</p></div>
 
 <section id="tafsir"><div class="in">
  <div class="row"><button id="tclose" class="btn x">✕ إغلاق</button><button id="tplay" class="btn">🎧 استماع بخلفية</button><button id="tlisten2" class="btn">📖 استماع (بدون خلفية)</button><button id="ttas" class="btn">🎙 وضع التسميع</button><button id="timg" class="btn">🖼 صورة للواتساب</button><select id="tsel" aria-label="كتاب التفسير"></select></div>
@@ -1192,13 +1192,14 @@ function rcRender(){
  if(r.p>0)setWord(RC.p0+Math.min(r.p,exp.length-1),true);
 }
 async function rcRecStart(){
+ if(!$('rcrec').checked)return;   // التسجيل اختياري: تشغيله مع التعرف الصوتي يعطّل المايك على بعض الهواتف
  try{if(!navigator.mediaDevices||!window.MediaRecorder)return;rcRecDrop();
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});if(!RC.on){st.getTracks().forEach(t=>t.stop());return}
   const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'',ch=[],mc=micChain(st),mr=new MediaRecorder(mc.stream,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});
   mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());mc.close();if(RC.mr!==mr||!ch.length||!RC.keep)return;const type=(mr.mimeType||mt||'audio/webm').split(';')[0];RC.blob=new Blob(ch,{type});RC.dur=Math.round((Date.now()-RC.t0)/1000);
    if(RC.dur<3||RC.dur>300){RC.blob=null;return}
-   try{URL.revokeObjectURL($('rcprev').src)}catch(e){dbg(e)}$('rcprev').src=URL.createObjectURL(RC.blob);$('rcvo').hidden=false;$('rcsend').hidden=false;$('rcvst').textContent='('+RC.dur+' ث)';if(RC.auto){RC.auto=false;if($('rcname').value.trim().length>=2)$('rcsend').click();else{$('rcvst').textContent='اكتب اسمك ثم اضغط إرسال';$('rcname').focus()}}};
+   try{URL.revokeObjectURL($('rcprev').src)}catch(e){dbg(e)}$('rcprev').src=URL.createObjectURL(RC.blob);$('rcvo').hidden=false;$('rcsend').hidden=false;$('rcvst').textContent='('+RC.dur+' ث)';};
   RC.mr=mr;RC.keep=true;RC.t0=Date.now();mr.start();
  }catch(e){dbg(e)}
 }
@@ -1247,7 +1248,8 @@ function rcRestart(){
  $('rcs').textContent=RC.paused?'⏸ متوقّف مؤقتًا':'🔴 اقرأ من البداية…';
  if(!RC.paused){try{RC.go&&RC.go()}catch(e){dbg(e)}}}
 $('rcrst').onclick=rcRestart;
-$('rcfin').onclick=()=>{if(!RC.mr||RC.mr.state==='inactive'&&!RC.blob){banner('لا يوجد تسجيل بعد، ابدأ القراءة أولًا');return}RC.auto=true;$('rcvo').hidden=false;$('rcvst').textContent='جارٍ التجهيز…';if(RC.on)rcStop('انتهى التسميع');else rcRecEnd();if(RC.blob){RC.auto=false;if($('rcname').value.trim().length>=2)$('rcsend').click();else{$('rcvst').textContent='اكتب اسمك ثم اضغط إرسال';$('rcname').focus()}}};
+$('rcfin').onclick=()=>{if(!RC.mr||RC.mr.state==='inactive'&&!RC.blob){banner('لا يوجد تسجيل بعد، ابدأ القراءة أولًا');return}$('rcvo').hidden=false;$('rcvst').textContent='جارٍ التجهيز…';if(RC.on)rcStop('انتهى التسميع');else rcRecEnd()};
+$('rcrec').onchange=()=>{$('rcfin').hidden=!$('rcrec').checked;if($('rcrec').checked){if(RC.on)rcRecStart();banner('التسجيل يعمل. على بعض الهواتف قد يوقف التعرف الصوتي؛ إن حدث ذلك أطفئه.')}else{rcRecDrop()}};
 
 /* ===== مستمع التجويد (للمالك فقط): تسجيل صوتك وتحليله عبر دالة Supabase المحميّة ===== */
 const TJ={rec:null,chunks:[],stream:null,on:false,timer:null,busy:false};
@@ -2843,7 +2845,7 @@ function micChain(st){
 }
 const VO={rec:null,st:null,ch:[],blob:null,t0:0,timer:null};
 const voSt=t=>{$('vst').textContent=t};
-function voReset(){VO.blob=null;VO.ch=[];$('vprev').hidden=true;try{URL.revokeObjectURL($('vprev').src)}catch(e){dbg(e)}$('vprev').removeAttribute('src');$('vsend').hidden=true;$('vdel').hidden=true;$('vrec').hidden=false;$('vrec').textContent='⏺ ابدأ التسجيل'}
+function voReset(){VO.blob=null;VO.ch=[];$('vprev').hidden=true;$('vprevl').hidden=true;try{URL.revokeObjectURL($('vprev').src)}catch(e){dbg(e)}$('vprev').removeAttribute('src');$('vsend').hidden=true;$('vdel').hidden=true;$('vrec').hidden=false;$('vrec').textContent='⏺ ابدأ التسجيل'}
 function voStop(){if(!VO.rec||VO.rec.state==='inactive')return;clearInterval(VO.timer);try{VO.rec.stop()}catch(e){dbg(e)}try{VO.st&&VO.st.getTracks().forEach(t=>t.stop());VO.ch0&&VO.ch0.close()}catch(e){dbg(e)}}
 $('vrec').onclick=async()=>{
  if(VO.rec&&VO.rec.state==='recording')return voStop();
@@ -2853,7 +2855,7 @@ $('vrec').onclick=async()=>{
  VO.ch0=micChain(VO.st);const r=new MediaRecorder(VO.ch0.stream,mt?{mimeType:mt,audioBitsPerSecond:64000}:{audioBitsPerSecond:64000});VO.rec=r;
  r.ondataavailable=e=>{if(e.data&&e.data.size)VO.ch.push(e.data)};
  r.onstop=()=>{const type=(r.mimeType||mt||'audio/webm').split(';')[0];VO.blob=new Blob(VO.ch,{type});VO.dur=Math.round((Date.now()-VO.t0)/1000);
-  const p=$('vprev');p.src=URL.createObjectURL(VO.blob);p.hidden=false;$('vsend').hidden=false;$('vdel').hidden=false;$('vrec').hidden=true;voSt('استمع ثم اضغط إرسال ('+VO.dur+' ث)')};
+  const p=$('vprev');p.src=URL.createObjectURL(VO.blob);p.hidden=false;$('vprevl').hidden=false;$('vsend').hidden=false;$('vdel').hidden=false;$('vrec').hidden=true;voSt('استمع ثم اضغط إرسال ('+VO.dur+' ث)')};
  r.start();VO.t0=Date.now();$('vrec').textContent='⏹ إيقاف';
  VO.timer=setInterval(()=>{const t=Math.round((Date.now()-VO.t0)/1000);voSt('🔴 يسجّل… '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));if(t>=180)voStop()},500);
 };
