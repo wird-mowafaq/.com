@@ -246,11 +246,24 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 #abox .arow{display:flex;align-items:center;gap:8px;padding:6px 0;line-height:1.8}#abox .arow2{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 8px}#abox .arow2 label{display:flex;align-items:center;gap:5px}#abox #atest{display:block;width:100%;margin-top:6px}
 #astop{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:97;background:#143632;color:var(--gold);border:1px solid var(--gold);border-radius:30px;padding:12px 22px;font-family:inherit;font-size:1rem;box-shadow:0 6px 24px rgba(0,0,0,.5)}#astop[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* --- ترتيب الواجهة --- */
+.nav{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100vw;contain:inline-size;scrollbar-width:none;width:100%;box-sizing:border-box;min-width:0}.nav::-webkit-scrollbar{display:none}
+.nav .btn{flex:1 0 140px;min-width:140px;white-space:nowrap;padding:10px 12px;font-size:.95rem;display:flex;align-items:center;justify-content:center;gap:6px}
+.nav .btn .ei{display:inline-block;width:1.3em;text-align:center;font-size:1.15rem;line-height:1;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif}
+#abox .arow2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 0}#abox input[type=checkbox]{min-width:0;width:20px;height:20px;padding:0;flex:none;margin:0}#abox input[type=range]{min-width:0;padding:0}
+#abox .arow2 label{flex-direction:column;justify-content:center;gap:4px;font-size:.95rem;text-align:center}
+#abox #avol{direction:ltr;flex:1}
+#abox label.arow:has(#avol){gap:12px}
+.pnext b,#pcd,.prow,#pdate{font-family:Tajawal,sans-serif;font-variant-numeric:tabular-nums}
+.pnext b{direction:rtl;unicode-bidi:isolate}
+#pcd{font-weight:700;font-size:2.4rem;letter-spacing:1px;unicode-bidi:isolate}
+.prow span:last-child{direction:rtl;unicode-bidi:isolate}
 </style>
 </head>
 <body>
 <div class="top"><button id="sidebtn" class="round" aria-label="حسابات المالك">☰</button><div id="logo" role="img" aria-label="وِرد">ورد</div><h1>وِرد د. موفّق رحمه الله</h1><button id="wbtn" class="round" aria-label="الورد اليومي">📖</button><button id="staffbtn" class="round" aria-label="دخول الأدمن والمدير">🔐</button><button id="dhbtn" class="round" aria-label="اذكروني أذكركم">📿</button><button id="theme" class="round" aria-label="تبديل الوضع الليلي والنهاري">🌙</button></div>
-<nav class="nav" id="nav"><button class="btn on" data-p="q">📖 القرآن</button><button class="btn" data-p="w">🤲 الورد</button><button class="btn" data-p="p">🕌 الصلاة</button><button class="btn" data-p="t">📿 التسبيح</button><button class="btn" data-p="a">🌅 الأذكار</button><button class="btn" data-p="c">✂ مقطع وتنزيل</button><button class="btn" data-p="s">📊 نشاطي</button><button class="btn" data-p="g">💡 اقتراحات</button><button class="btn" data-p="x" id="nstats" hidden>📈 الإحصاءات</button></nav>
+<nav class="nav" id="nav"><button class="btn on" data-p="q"><span class="ei">📖</span>القرآن</button><button class="btn" data-p="w"><span class="ei">🤲</span>الورد</button><button class="btn" data-p="p"><span class="ei">🕌</span>الصلاة</button><button class="btn" data-p="t"><span class="ei">📿</span>التسبيح</button><button class="btn" data-p="a"><span class="ei">🌅</span>الأذكار</button><button class="btn" data-p="c"><span class="ei">✂</span>مقطع وتنزيل</button><button class="btn" data-p="s"><span class="ei">📊</span>نشاطي</button><button class="btn" data-p="g"><span class="ei">💡</span>اقتراحات</button><button class="btn" data-p="x" id="nstats" hidden><span class="ei">📈</span>الإحصاءات</button></nav>
 
 <main id="home">
  <button id="resume" class="btn" hidden style="width:100%;margin:8px 0 14px"></button>
@@ -329,6 +342,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 </main>
 <button id="astop" hidden>⏹ إيقاف الأذان</button>
 <main id="prayer">
+ <div class="wbox"><div id="pdate" class="ld" style="padding:0 0 8px"></div><div id="pnext" class="pnext"></div><div id="plist"></div><p id="pnote" class="ld" style="padding:12px 0 4px;font-size:.85rem;line-height:1.8"></p><button id="pretry" class="btn" hidden>↻ إعادة المحاولة</button></div>
  <div class="wbox"><h3>🕌 مواقيت الصلاة</h3>
   <select id="pc" aria-label="الدولة"></select>
   <select id="pcity" aria-label="المدينة"></select>
@@ -346,7 +360,7 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
    <button id="atest" class="btn">▶ تجربة الأذان</button>
    <p id="anote" class="ld" style="padding:8px 0 0;font-size:.85rem;line-height:1.8"></p>
   </div>
- <div class="wbox"><div id="pdate" class="ld" style="padding:0 0 8px"></div><div id="pnext" class="pnext"></div><div id="plist"></div><p id="pnote" class="ld" style="padding:12px 0 4px;font-size:.85rem;line-height:1.8"></p><button id="pretry" class="btn" hidden>↻ إعادة المحاولة</button></div>
+
 </main>
 <main id="mushaf">
  <div class="bar">
@@ -2455,7 +2469,7 @@ function ptPaint(){
  const h=PT.h;$('pdate').textContent=p.name+(dl?' — '+dl:'')+(h&&h.month?' — '+ar(h.day)+' '+h.month.ar+' '+ar(h.year)+' هـ':'');
  const nx=ptNext();
  const a=document.createElement('small');a.textContent='الصلاة القادمة'+(nx.tom?' (غدًا)':'');
- const b=document.createElement('b');b.textContent=PN.find(x=>x[0]===nx.k)[1]+' — '+fs12(PT.s[nx.k]);
+ const b=document.createElement('b');b.textContent=PN.find(x=>x[0]===nx.k)[1]+' \u2022 '+fs12(PT.s[nx.k]);
  const c=document.createElement('div');c.id='pcd';c.dataset.k=nx.k;c.textContent=cdown(nx.d);
  pn.append(a,b,c);
  PN.forEach(([k,l])=>{const r=document.createElement('div');r.className='prow'+(k==='sunrise'?' sr':'')+(k===nx.k?' nx':'');
