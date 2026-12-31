@@ -259,6 +259,17 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
 .pnext b{direction:rtl;unicode-bidi:isolate}
 #pcd{font-weight:700;font-size:2.4rem;letter-spacing:1px;unicode-bidi:isolate}
 .prow span:last-child{direction:rtl;unicode-bidi:isolate}
+
+/* --- وضع القراءة: مصحف بصفحات وملء الشاشة --- */
+.pg{clear:both;text-align:center;color:var(--gold);font-family:Tajawal,sans-serif;font-size:.85rem;line-height:1.6;margin:14px 0 6px;display:flex;align-items:center;gap:10px}
+.pg::before,.pg::after{content:'';flex:1;border-top:1px solid var(--line)}
+#wpmv,#eta{display:none}body.spedit #wpmv,body.spedit #eta{display:block}
+#eta{flex-basis:100%}
+body.musmode #staffbtn{display:none}
+body.musmode main#mushaf{max-width:none;padding:0 6px 40px}
+body.musmode #text{padding:14px 10px 14px 44px;border-radius:10px;font-size:clamp(1.8rem,5.6vw,2.6rem);line-height:2.35}
+body.musmode .top,body.musmode .nav{display:none}
+#mmenu input[type=number]{width:100%;box-sizing:border-box;min-width:0}
 </style>
 </head>
 <body>
@@ -375,7 +386,6 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
   <input type="range" id="wpm" min="100" max="700" step="50" value="500" aria-label="سرعة القراءة">
   <span id="wpmv"></span>
   <div id="eta"></div>
-  <input id="jump" type="number" min="1" placeholder="اذهب لآية" style="max-width:110px;flex:0 0 110px;min-width:0" aria-label="الانتقال إلى آية">
  </div>
   <div id="text"></div>
   <button id="acont" type="button" hidden>▶ أكمل</button>
@@ -386,6 +396,9 @@ body:has(#rcp:not([hidden])) .w.cur{background:#ffd54a;color:#1a1a1a;box-shadow:
   <div id="mmenu" hidden>
    <button id="mclose" type="button" aria-label="إغلاق القائمة">✕</button>
    <button id="mhome" type="button">🏠 الشاشة الرئيسية</button>
+   <input id="jump" type="number" min="1" placeholder="اذهب لآية" aria-label="الانتقال إلى آية">
+   <input id="jpage" type="number" min="1" max="604" placeholder="اذهب لصفحة (١–٦٠٤)" aria-label="الانتقال إلى صفحة">
+   <button id="madm" type="button">🔐 دخول المالك أو الأدمن</button>
    <input id="mq" type="search" autocomplete="off" placeholder="🔎 ابحث عن سورة أو آية…" aria-label="بحث عن سورة أو آية">
    <div id="mres"></div>
    <input id="mrq" type="search" autocomplete="off" placeholder="🎙 ابحث عن قارئ…" aria-label="بحث عن قارئ">
@@ -680,6 +693,7 @@ function buildSection(n){
  if(n!==1&&n!==9){const b=document.createElement('div');b.className='bsm';b.textContent=BSM;sec.append(b)}
  let kk=0;
  AY[n].forEach((a,i)=>{
+  if(a.page&&(i===0||AY[n][i-1].page!==a.page)&&!document.querySelector(`#text .pg[data-p="${a.page}"]`)){const pg=document.createElement('div');pg.className='pg';pg.dataset.p=a.page;pg.textContent='صفحة '+ar(a.page);sec.append(pg)}
   const sp=document.createElement('span');sp.className='ay';sp.id=`ay-${n}-${i}`;
   a.text.split(' ').filter(Boolean).forEach(t=>{
    const w=document.createElement('span');w.className='w';w.textContent=t;
@@ -709,14 +723,16 @@ async function prependSurah(n){
  if(firstLoaded!==n+1){loadingPrev=false;return false}   // تغيّر المعروض أثناء التحميل
  const b=buildSection(n),h0=document.documentElement.scrollHeight,y0=scrollY;
  $('text').insertBefore(b.sec,$('text').firstChild);
+ pgDedupe();
  words=b.ws.concat(words);wi+=b.ws.length;firstLoaded=n;
  scrollTo(0,y0+document.documentElement.scrollHeight-h0);
  loadingPrev=false;remark();
  return true;
 }
+function pgDedupe(){const seen=new Set();document.querySelectorAll('#text .pg').forEach(e=>{if(seen.has(e.dataset.p))e.remove();else seen.add(e.dataset.p)})}
 function appendNext(){if(lastLoaded<114&&!loadingNext)appendSurah(lastLoaded+1)}
 async function openMushaf(s){
- surah=s;mus=true;
+ surah=s;mus=true;document.body.classList.add('musmode');
  $('home').style.display='none';$('mushaf').style.display='block';scrollTo(0,0);
  stopAuto();words=[];wi=0;lastTop=-1;lastLoaded=s.number-1;firstLoaded=0;loadingPrev=false;clearMarks();
  $('text').textContent='…';
@@ -729,7 +745,7 @@ async function openMushaf(s){
   if(sec)scrollTo(0,Math.max(0,sec.getBoundingClientRect().top+scrollY-((rb?rb.offsetHeight:0)+10)));
  }
 }
-$('back').onclick=()=>{mus=false;stopAuto();msStop();$('tafsir').style.display='none';$('mushaf').style.display='none';$('home').style.display='block'};
+$('back').onclick=()=>{document.body.classList.remove('musmode');mus=false;stopAuto();msStop();$('tafsir').style.display='none';$('mushaf').style.display='none';$('home').style.display='block'};
 
 /* التفسير */
 const TN=[[/muyass?ar/i,'التفسير الميسر'],[/jalal/i,'تفسير الجلالين'],[/sa.?d[iy]|saadi/i,'تفسير السعدي'],[/kath[iy]r/i,'تفسير ابن كثير'],[/tabar/i,'تفسير الطبري'],[/qur?tub|qortub/i,'تفسير القرطبي'],[/baghaw|bagawi/i,'تفسير البغوي'],[/wasit|waseet|tantaw/i,'التفسير الوسيط'],[/tahrir|tanwir|ashur|ashour/i,'التحرير والتنوير'],[/shawkan/i,'فتح القدير (الشوكاني)'],[/zamakhshar/i,'الكشاف (الزمخشري)'],[/raz[iy]/i,'التفسير الكبير (الرازي)'],[/mukhtasar|mokhtasar/i,'المختصر في التفسير'],[/shanqit|shinqit|adwa/i,'أضواء البيان (الشنقيطي)'],[/bayd?awi|baidaw/i,'تفسير البيضاوي'],[/nasaf/i,'تفسير النسفي'],[/e3rab|irab|i.?rab/i,'إعراب القرآن']];
@@ -848,11 +864,25 @@ $('text').addEventListener('click',e=>{if(auto){e.stopPropagation();pauseAuto()}
 $('rplay').onclick=()=>auto?pauseAuto():startAuto();
 $('wpm').onchange=()=>{if(mus&&!auto)startAuto()};
 $('wpm').value=Math.min(700,localStorage.getItem('wpm')||500);
-$('wpm').oninput=()=>{$('wpmv').textContent=ar($('wpm').value)+' كلمة/د';localStorage.setItem('wpm',$('wpm').value);eta()};
+let spT=null;const spShow=()=>{document.body.classList.add('spedit');clearTimeout(spT);spT=setTimeout(()=>document.body.classList.remove('spedit'),3500)};
+$('wpm').oninput=()=>{spShow();$('wpmv').textContent=ar($('wpm').value)+' كلمة/د';localStorage.setItem('wpm',$('wpm').value);eta()};
 $('wpm').oninput();
 const cs=()=>words[wi]?+words[wi].dataset.s:(surah?surah.number:1);
 $('prevS').onclick=()=>{const n=cs();if(n>1)openMushaf(surahs[n-2])};
 $('nextS').onclick=()=>{const n=cs();if(n<114)openMushaf(surahs[n])};
+const PGS=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+$('jpage').onchange=async()=>{
+ const p=parseInt($('jpage').value);if(!(p>=1&&p<=604)){banner('اكتب رقم صفحة من ١ إلى ٦٠٤');return}
+ menuOn(false);let n=1;for(let i=0;i<PGS.length;i++)if(PGS[i]<=p)n=i+1;
+ const find=()=>document.querySelector(`#text .pg[data-p="${p}"]`);
+ if(!find()){await openMushaf(surahs[n-1])}
+ let el=find();
+ if(!el){const sec=$('text').querySelector(`section[data-n="${n}"]`);el=sec}
+ if(el){const rb=$('mushaf').querySelector('.rbar');scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-((rb?rb.offsetHeight:0)+10)))}
+ $('jpage').value='';
+};
+$('madm').onclick=()=>{menuOn(false);openAdm()};
+['pointerdown','touchstart'].forEach(ev=>$('wpm').addEventListener(ev,spShow,{passive:true}));
 $('jump').onchange=()=>{
  const n=parseInt($('jump').value),el=document.getElementById(`ay-${cs()}-${n-1}`);
  if(el){el.scrollIntoView({block:'center',behavior:'smooth'});const k=words.findIndex(w=>+w.dataset.a===n-1&&+w.dataset.s===cs());if(k>=0)setWord(k,false)}
@@ -921,7 +951,7 @@ function updRail(){
  const e=document.elementFromPoint(Math.max(10,innerWidth/2),Math.min(220,innerHeight/3)),ay=e&&e.closest&&e.closest('.ay');
  const m=ay&&/^ay-(\d+)-(\d+)$/.exec(ay.id);if(!m)return;
  const a=AY[m[1]]&&AY[m[1]][m[2]];if(!a||!a.juz)return;
- $('jzrail').textContent=`الجزء ${ar(a.juz)} · الحزب ${ar(Math.ceil(a.hizbQuarter/4))}`;
+ $('jzrail').textContent=`صفحة ${ar(a.page||'')} · الجزء ${ar(a.juz)} · الحزب ${ar(Math.ceil(a.hizbQuarter/4))}`;
 }
 let rlT=0,rlLast=0;
 addEventListener('scroll',()=>{const t=Date.now();clearTimeout(rlT);if(t-rlLast>150){rlLast=t;updRail()}else rlT=setTimeout(updRail,160)},{passive:true});
