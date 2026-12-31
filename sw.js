@@ -1,8 +1,9 @@
 /* وِرد — Service Worker: تثبيت التطبيق + عمل الواجهة دون اتصال + عرض الإشعارات */
-const V = 'wird-v71';
+const V = 'wird-v72';
 const Q_CACHE = 'wird-quran';   // نص القرآن وقائمة السور (من alquran.cloud): يُحفظ للعمل دون إنترنت
 const AD_CACHE = 'wird-adhan';   // ملفات الأذان: تبقى بين الإصدارات وتعمل دون إنترنت
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'apple-touch-icon.png', 'icon-maskable-512.png', '404.html', 'quran-downloader.html', 'wird-search.js'];
+const API_MAX = 30 * 864e5;   // أقصى عمر لنسخة API المحفوظة: ٣٠ يومًا (بعدها تُحذف ولا تُستعمل)
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'apple-touch-icon.png', 'icon-maskable-512.png', '404.html', 'quran-downloader.html', 'wird-search.js', 'adhkar.html', 'khatmah-dua.html', 'ayat-al-kursi.html', 'pages.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -30,10 +31,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(r).then(x => x || fetch(r).then(res => { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)).catch(() => {}); return res; })));
     return;
   }
-  // نص القرآن: الشبكة أولًا (يبقى محدَّثًا) ثم النسخة المحفوظة عند انقطاع الإنترنت
-  if (u.hostname === 'api.alquran.cloud' && /\/v1\/(surah|quran)/.test(u.pathname)) {
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(Q_CACHE).then(c => c.put(r.url, cp)).catch(() => {}); } return res; })
-      .catch(() => caches.match(r.url).then(x => x || Response.error())));
+  // واجهات API (القرآن، المواقيت، القرّاء): الشبكة أولًا بمهلة ٦ ثوانٍ ثم النسخة المحفوظة (تنتهي صلاحيتها بعد ٣٠ يومًا)
+  if ((u.hostname === 'api.alquran.cloud' && /\/v1\/(surah|quran)/.test(u.pathname)) || u.hostname === 'api.aladhan.com' || (u.hostname === 'mp3quran.net' && u.pathname.startsWith('/api/'))) {
+    e.respondWith(apiResponse(r));
     return;
   }
   if (u.origin !== location.origin) return;            // الصوت وواجهات API من الشبكة دائمًا
@@ -91,4 +91,28 @@ async function adhanResponse(req) {
   end = Math.min(end, size - 1);
   if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
   return new Response(buf.slice(start, end + 1), { status: 206, headers: Object.assign({ 'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': end - start + 1 }, base) });
+}
+
+/* API: شبكة بمهلة ثم كاش بتاريخ حفظ؛ لا تُحفظ إلا الردود السليمة */
+async function apiResponse(r) {
+  const cache = await caches.open(Q_CACHE);
+  const stale = async () => {
+    const x = await cache.match(r.url);
+    if (!x) return Response.error();
+    const at = +x.headers.get('x-cached-at') || 0;
+    if (at && Date.now() - at > API_MAX) { cache.delete(r.url); return Response.error(); }
+    return x;
+  };
+  try {
+    const have = await cache.match(r.url);          // المهلة القصيرة فقط إن وُجدت نسخة محفوظة نرجع إليها
+    const ctl = new AbortController(), t = have ? setTimeout(() => ctl.abort(), 6000) : 0;
+    const res = await fetch(r.url, { signal: ctl.signal });
+    clearTimeout(t);
+    if (res.ok) {
+      const h = new Headers(res.headers); h.set('x-cached-at', String(Date.now()));
+      const body = await res.clone().blob();
+      cache.put(r.url, new Response(body, { status: 200, headers: h })).catch(() => {});
+    } else { const x = await stale(); if (x.type !== 'error') return x; }
+    return res;
+  } catch (e) { return stale(); }
 }
