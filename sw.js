@@ -1,5 +1,5 @@
 /* وِرد — Service Worker: تثبيت التطبيق + عمل الواجهة دون اتصال + عرض الإشعارات */
-const V = 'wird-v72';
+const V = 'wird-v73';
 const Q_CACHE = 'wird-quran';   // نص القرآن وقائمة السور (من alquran.cloud): يُحفظ للعمل دون إنترنت
 const AD_CACHE = 'wird-adhan';   // ملفات الأذان: تبقى بين الإصدارات وتعمل دون إنترنت
 const API_MAX = 30 * 864e5;   // أقصى عمر لنسخة API المحفوظة: ٣٠ يومًا (بعدها تُحذف ولا تُستعمل)
@@ -66,10 +66,11 @@ self.addEventListener('fetch', e => {
 /* الضغط على الإشعار يفتح الموقع */
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const go = (e.notification.data && e.notification.data.go) || 'w';
   e.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-      for (const c of list) { if ('focus' in c) return c.focus(); }
-      return clients.openWindow('./');
+      for (const c of list) { if ('focus' in c) { c.postMessage({ go }); return c.focus(); } }
+      return clients.openWindow('./?go=' + encodeURIComponent(go));
     })
   );
 });
