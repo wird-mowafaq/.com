@@ -274,6 +274,12 @@ body.musmode .top,body.musmode .nav{display:none}
 .dz .src{display:none}
 #tasbih{display:none}
 #tsBtn{border:6px solid transparent;-webkit-tap-highlight-color:transparent}
+
+#rmsw{all:unset;box-sizing:border-box;flex:none;width:76px;height:42px;border-radius:21px;background:#3a4a46;border:2px solid var(--line);position:relative;cursor:pointer;transition:background .2s;-webkit-tap-highlight-color:transparent}
+#rmsw .knob{position:absolute;top:3px;right:3px;width:32px;height:32px;border-radius:50%;background:#cfd8d4;transition:transform .2s,background .2s}
+#rmsw[aria-checked=true]{background:#2f8f5b;border-color:#2f8f5b}
+#rmsw[aria-checked=true] .knob{transform:translateX(-34px);background:#fff}
+#rmsw:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -303,7 +309,8 @@ body.musmode .top,body.musmode .nav{display:none}
  <div class="dhero"><h2>اذكروني أذكركم</h2><p>﴿فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ﴾</p></div>
 <div class="wbox" id="rmbox"><h3>🔔 تذكير بالأذكار</h3>
   <div id="rmst" class="ld" style="padding:0 0 8px"></div>
-  <label class="arow" style="display:flex;gap:10px;align-items:center;padding:8px 0"><input id="rmon" type="checkbox"> تفعيل التذكير</label>
+  <div id="rmrow" role="presentation" style="display:flex;gap:14px;align-items:center;padding:10px 0;cursor:pointer"><button id="rmsw" type="button" role="switch" aria-checked="false" aria-labelledby="rmlbl"><span class="knob"></span></button><b id="rmlbl" style="font-size:1.15rem">التذكير متوقف</b></div>
+  <div id="rmwarn" role="alert" hidden style="background:#4a1f1f;border:1px solid #c0524a;border-radius:10px;padding:10px 12px;margin:0 0 8px;line-height:1.8"></div>
   <label class="ld" for="rmn" style="padding:6px 0 2px">كل كم يصلني تذكير؟ (اكتب الرقم واختر الوحدة)</label>
   <div class="bar" style="margin:0"><input id="rmn" type="number" inputmode="numeric" min="1" max="1440" step="1" value="2" aria-label="الرقم" style="flex:1;min-width:0"><select id="rmu" aria-label="الوحدة" style="flex:1;min-width:0"><option value="m">دقيقة</option><option value="h" selected>ساعة</option></select></div>
   <p class="ld" style="padding:4px 0 0;font-size:.82rem">مثال: ٤٥ دقيقة، أو ٢ ساعة. الحد الأدنى ٥ دقائق.</p>
@@ -2464,9 +2471,10 @@ const rmSet=c=>{try{localStorage.setItem('rmd',JSON.stringify(c))}catch(e){dbg(e
 const rmMin=t=>{const x=hhmm(t);return x[0]*60+x[1]};
 function rmSlots(c,day){const a=rmMin(c.from),b=rmMin(c.to),out=[];if(b<=a)return out;for(let m=a;m<=b;m+=c.mins){const d=new Date(day);d.setHours(0,m,0,0);out.push(d.getTime())}return out}
 const rmEvTxt=c=>c.u==='h'?(c.n===1?'ساعة':c.n===2?'ساعتين':ar(c.n)+' ساعات'):(c.n===1?'دقيقة':c.n===2?'دقيقتين':ar(c.n)+(c.n<=10?' دقائق':' دقيقة'));
+function rmWarn(t){const w=$('rmwarn');w.hidden=!t;w.textContent=t||''}
 function rmUI(){
  const c=rmGet(),st=$('rmst');if(!st)return;
- $('rmon').checked=c.on;$('rmn').value=c.n;$('rmu').value=c.u;$('rmfrom').value=c.from;$('rmto').value=c.to;
+ $('rmsw').setAttribute('aria-checked',String(c.on));$('rmlbl').textContent=c.on?'🔔 التذكير شغّال':'التذكير متوقف';$('rmlbl').style.color=c.on?'#6fd88a':'';$('rmn').value=c.n;$('rmu').value=c.u;$('rmfrom').value=c.from;$('rmto').value=c.to;
  const sup=nSup(),perm=sup?Notification.permission:'none';
  $('rmperm').hidden=!(sup&&perm==='default');
  st.textContent=!sup?'متصفحك لا يدعم الإشعارات. على iPhone ثبّت الموقع على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه منها.'
@@ -2479,7 +2487,7 @@ async function rmAsk(){
  let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch(e){p='denied'}}
  rmUI();return p==='granted';
 }
-function rmSave(){const c=rmGet();c.on=$('rmon').checked;c.n=Math.max(1,Math.min(1440,Math.round(+$('rmn').value)||c.n));c.u=$('rmu').value==='m'?'m':'h';if((c.u==='m'?c.n:c.n*60)<5){c.u='m';c.n=5}c.from=$('rmfrom').value||c.from;c.to=$('rmto').value||c.to;rmSet(c);rmUI()}
+function rmSave(){const c=rmGet();c.n=Math.max(1,Math.min(1440,Math.round(+$('rmn').value)||c.n));c.u=$('rmu').value==='m'?'m':'h';if((c.u==='m'?c.n:c.n*60)<5){c.u='m';c.n=5}c.from=$('rmfrom').value||c.from;c.to=$('rmto').value||c.to;rmSet(c);rmUI()}
 function rmPick(last){let k;do{k=Math.floor(Math.random()*RMD_PH.length)}while(k===last&&RMD_PH.length>1);return k}
 function rmTick(){
  const c=rmGet();if(!c.on||!nSup()||Notification.permission!=='granted')return;
@@ -2490,7 +2498,19 @@ function rmTick(){
  if(now-due<=GRACE){const ph=RMD_PH[c.i=rmPick(c.i)];rmSet(c);notify('ذكر وتذكير 🤍',ph,'wird-dhikr','a')}
  else rmSet(c);     // فات وقته بكثير: لا نزعجه متأخرًا
 }
-$('rmon').onchange=async()=>{if($('rmon').checked&&!(await rmAsk())){$('rmon').checked=false}rmSave();if($('rmon').checked){const c=rmGet();const n=Date.now();c.last=Math.max(c.last,...rmSlots(c,new Date()).filter(t=>t<=n),0);rmSet(c)}};
+async function rmToggle(){
+ const c=rmGet();
+ if(c.on){c.on=false;rmSet(c);rmWarn('');rmUI();return}
+ if(!nSup()){rmWarn('متصفحك لا يدعم الإشعارات، فلا يمكن تشغيل التذكير. على iPhone: ثبّت الموقع على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه منها.');rmUI();return}
+ let p=Notification.permission;
+ if(p==='denied'){rmWarn('⛔ الإشعارات مرفوضة لهذا الموقع في متصفحك، لذلك لا يمكن تشغيل التذكير. لتفعيلها: اضغط رمز القفل (أو الإعدادات) بجانب رابط الموقع ← الإشعارات ← السماح، ثم ارجع واضغط المفتاح.');banner('الإشعارات مرفوضة من المتصفح');rmUI();return}
+ if(p==='default'){try{p=await Notification.requestPermission()}catch(e){p='denied'}}
+ if(p!=='granted'){rmWarn('لم تسمح بالإشعارات، فلم يتم تشغيل التذكير. اضغط المفتاح مرة ثانية واختر «سماح» عندما يسألك المتصفح.');rmUI();return}
+ rmWarn('');
+ const c2=rmGet();c2.on=true;const n=Date.now();c2.last=Math.max(c2.last,...rmSlots(c2,new Date()).filter(t=>t<=n),0);   // التفعيل دائمًا مسموح؛ الفترة تحدد فقط متى تصل الإشعارات
+ rmSet(c2);rmUI();banner('🔔 تم تشغيل التذكير');
+}
+$('rmrow').onclick=rmToggle;
 ['rmn','rmu','rmfrom','rmto'].forEach(id=>$(id).onchange=rmSave);
 $('rmperm').onclick=rmAsk;
 $('rmtest').onclick=async()=>{if(!(await rmAsk()))return alert(nSup()?'لم تسمح بالإشعارات. فعّلها من إعدادات المتصفح لهذا الموقع.':'متصفحك لا يدعم الإشعارات.');const c=rmGet();c.i=rmPick(c.i);rmSet(c);const ok=await notify('ذكر وتذكير 🤍',RMD_PH[c.i],'wird-dhikr-test','a');banner(ok?'أُرسل تذكير تجريبي 🔔':'تعذّر عرض الإشعار على هذا الجهاز')};
