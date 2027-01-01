@@ -304,8 +304,9 @@ body.musmode .top,body.musmode .nav{display:none}
 <div class="wbox" id="rmbox"><h3>🔔 تذكير بالأذكار</h3>
   <div id="rmst" class="ld" style="padding:0 0 8px"></div>
   <label class="arow" style="display:flex;gap:10px;align-items:center;padding:8px 0"><input id="rmon" type="checkbox"> تفعيل التذكير</label>
-  <label class="ld" for="rmev" style="padding:6px 0 2px">كل كم يصلني؟</label>
-  <select id="rmev" aria-label="التكرار"><option value="1">كل ساعة</option><option value="2">كل ساعتين</option><option value="3">كل ٣ ساعات</option></select>
+  <label class="ld" for="rmn" style="padding:6px 0 2px">كل كم يصلني تذكير؟ (اكتب الرقم واختر الوحدة)</label>
+  <div class="bar" style="margin:0"><input id="rmn" type="number" inputmode="numeric" min="1" max="1440" step="1" value="2" aria-label="الرقم" style="flex:1;min-width:0"><select id="rmu" aria-label="الوحدة" style="flex:1;min-width:0"><option value="m">دقيقة</option><option value="h" selected>ساعة</option></select></div>
+  <p class="ld" style="padding:4px 0 0;font-size:.82rem">مثال: ٤٥ دقيقة، أو ٢ ساعة. الحد الأدنى ٥ دقائق.</p>
   <div class="bar" style="margin:8px 0 0"><label style="flex:1;min-width:120px">من الساعة<input id="rmfrom" type="time" value="08:00" aria-label="بداية التذكير"></label><label style="flex:1;min-width:120px">إلى الساعة<input id="rmto" type="time" value="22:00" aria-label="نهاية التذكير"></label></div>
   <p class="ld" style="padding:6px 0 0;font-size:.82rem">لا يصلك شيء خارج هذه الفترة (وقت النوم).</p>
   <button id="rmperm" class="btn" type="button" style="margin-top:8px">🔔 السماح بالإشعارات</button>
@@ -2456,41 +2457,43 @@ function notifTick(){
  else if(!(WL('act',{})[day]||{}).w)banner('⏰ فاتك تنبيه الورد الساعة '+t12(n.t)+' — حان وقت وردك 🤍');
 }
 /* ===== تذكير الأذكار بالتناوب ===== */
-const RMD_PH=['اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ','كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ، حَبِيبَتَانِ إِلَى الرَّحْمَنِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ','الْبَاقِيَاتُ الصَّالِحَاتُ: سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ','لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ','أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ'];
-const RM0={on:false,every:2,from:'08:00',to:'22:00',i:0,last:0};
-function rmGet(){const o=WL('rmd',null);const c=Object.assign({},RM0,o&&typeof o==='object'?o:{});c.every=[1,2,3].includes(+c.every)?+c.every:2;if(!hhmm(c.from))c.from=RM0.from;if(!hhmm(c.to))c.to=RM0.to;c.i=(+c.i||0)%RMD_PH.length;c.last=+c.last||0;return c}
+const RMD_PH=['اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ','سُبْحَانَ اللَّهِ','الْحَمْدُ لِلَّهِ','اللَّهُ أَكْبَرُ','لَا إِلَهَ إِلَّا اللَّهُ','أَسْتَغْفِرُ اللَّهَ','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ','سُبْحَانَ اللَّهِ الْعَظِيمِ','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ','لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ','أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ','الْحَمْدُ لِلَّهِ حَمْدًا كَثِيرًا طَيِّبًا مُبَارَكًا فِيهِ','الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ','اللَّهُ أَكْبَرُ كَبِيرًا، وَالْحَمْدُ لِلَّهِ كَثِيرًا','لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ','لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ','حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ','حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ','رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ','رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ','رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا','رَبِّ زِدْنِي عِلْمًا','رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي','اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي','يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ','اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ','اللَّهُمَّ اغْفِرْ لِي وَارْحَمْنِي وَاهْدِنِي وَعَافِنِي وَارْزُقْنِي','اللَّهُمَّ آتِ نَفْسِي تَقْوَاهَا وَزَكِّهَا أَنْتَ خَيْرُ مَنْ زَكَّاهَا','اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى','لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ','سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ','سُبْحَانَ اللَّهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ','بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ','مَا شَاءَ اللَّهُ لَا قُوَّةَ إِلَّا بِاللَّهِ','إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ','اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ','صَلَّى اللَّهُ عَلَى مُحَمَّدٍ وَسَلَّمَ','سُبْحَانَ رَبِّيَ الْأَعْلَى','أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ','رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ'];
+const RM0={on:false,n:2,u:'h',from:'08:00',to:'22:00',i:-1,last:0};
+function rmGet(){const o=WL('rmd',null);const c=Object.assign({},RM0,o&&typeof o==='object'?o:{});if(o&&o.every&&!o.n){c.n=+o.every;c.u='h'}c.u=c.u==='m'?'m':'h';c.n=Math.max(1,Math.min(1440,Math.round(+c.n)||2));c.mins=Math.max(5,Math.min(1440,c.u==='h'?c.n*60:c.n));if(!hhmm(c.from))c.from=RM0.from;if(!hhmm(c.to))c.to=RM0.to;c.i=Math.floor(+c.i)>=0&&+c.i<RMD_PH.length?Math.floor(+c.i):-1;c.last=+c.last||0;return c}
 const rmSet=c=>{try{localStorage.setItem('rmd',JSON.stringify(c))}catch(e){dbg(e)}};
 const rmMin=t=>{const x=hhmm(t);return x[0]*60+x[1]};
-function rmSlots(c,day){const a=rmMin(c.from),b=rmMin(c.to),out=[];if(b<=a)return out;for(let m=a;m<=b;m+=c.every*60){const d=new Date(day);d.setHours(0,m,0,0);out.push(d.getTime())}return out}
+function rmSlots(c,day){const a=rmMin(c.from),b=rmMin(c.to),out=[];if(b<=a)return out;for(let m=a;m<=b;m+=c.mins){const d=new Date(day);d.setHours(0,m,0,0);out.push(d.getTime())}return out}
+const rmEvTxt=c=>c.u==='h'?(c.n===1?'ساعة':c.n===2?'ساعتين':ar(c.n)+' ساعات'):(c.n===1?'دقيقة':c.n===2?'دقيقتين':ar(c.n)+(c.n<=10?' دقائق':' دقيقة'));
 function rmUI(){
  const c=rmGet(),st=$('rmst');if(!st)return;
- $('rmon').checked=c.on;$('rmev').value=String(c.every);$('rmfrom').value=c.from;$('rmto').value=c.to;
+ $('rmon').checked=c.on;$('rmn').value=c.n;$('rmu').value=c.u;$('rmfrom').value=c.from;$('rmto').value=c.to;
  const sup=nSup(),perm=sup?Notification.permission:'none';
  $('rmperm').hidden=!(sup&&perm==='default');
  st.textContent=!sup?'متصفحك لا يدعم الإشعارات. على iPhone ثبّت الموقع على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه منها.'
   :perm==='denied'?'⛔ الإشعارات محظورة لهذا الموقع. فعّلها من إعدادات المتصفح (رمز القفل بجانب الرابط) ثم ارجع هنا.'
   :perm==='default'?'اضغط «السماح بالإشعارات» ليصلك التذكير.'
-  :c.on?(rmMin(c.to)<=rmMin(c.from)?'⚠️ وقت النهاية يجب أن يكون بعد وقت البداية':'✅ مفعّل — كل '+(c.every===1?'ساعة':c.every===2?'ساعتين':'٣ ساعات')+' من '+t12(c.from)+' إلى '+t12(c.to)):'التذكير متوقف';
+  :c.on?(rmMin(c.to)<=rmMin(c.from)?'⚠️ وقت النهاية يجب أن يكون بعد وقت البداية':'✅ مفعّل — كل '+rmEvTxt(c)+' من '+t12(c.from)+' إلى '+t12(c.to)):'التذكير متوقف';
 }
 async function rmAsk(){
  if(!nSup()){rmUI();return false}
  let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch(e){p='denied'}}
  rmUI();return p==='granted';
 }
-function rmSave(){const c=rmGet();c.on=$('rmon').checked;c.every=+$('rmev').value;c.from=$('rmfrom').value||c.from;c.to=$('rmto').value||c.to;rmSet(c);rmUI()}
+function rmSave(){const c=rmGet();c.on=$('rmon').checked;c.n=Math.max(1,Math.min(1440,Math.round(+$('rmn').value)||c.n));c.u=$('rmu').value==='m'?'m':'h';if((c.u==='m'?c.n:c.n*60)<5){c.u='m';c.n=5}c.from=$('rmfrom').value||c.from;c.to=$('rmto').value||c.to;rmSet(c);rmUI()}
+function rmPick(last){let k;do{k=Math.floor(Math.random()*RMD_PH.length)}while(k===last&&RMD_PH.length>1);return k}
 function rmTick(){
  const c=rmGet();if(!c.on||!nSup()||Notification.permission!=='granted')return;
  const now=Date.now();let due=0;
  for(const t of rmSlots(c,new Date()))if(t<=now&&t>c.last)due=t;
  if(!due)return;
  c.last=due;
- if(now-due<=GRACE){const ph=RMD_PH[c.i];c.i=(c.i+1)%RMD_PH.length;rmSet(c);notify('ذكر وتذكير 🤍',ph,'wird-dhikr','a')}
+ if(now-due<=GRACE){const ph=RMD_PH[c.i=rmPick(c.i)];rmSet(c);notify('ذكر وتذكير 🤍',ph,'wird-dhikr','a')}
  else rmSet(c);     // فات وقته بكثير: لا نزعجه متأخرًا
 }
 $('rmon').onchange=async()=>{if($('rmon').checked&&!(await rmAsk())){$('rmon').checked=false}rmSave();if($('rmon').checked){const c=rmGet();const n=Date.now();c.last=Math.max(c.last,...rmSlots(c,new Date()).filter(t=>t<=n),0);rmSet(c)}};
-['rmev','rmfrom','rmto'].forEach(id=>$(id).onchange=rmSave);
+['rmn','rmu','rmfrom','rmto'].forEach(id=>$(id).onchange=rmSave);
 $('rmperm').onclick=rmAsk;
-$('rmtest').onclick=async()=>{if(!(await rmAsk()))return alert(nSup()?'لم تسمح بالإشعارات. فعّلها من إعدادات المتصفح لهذا الموقع.':'متصفحك لا يدعم الإشعارات.');const c=rmGet();const ok=await notify('ذكر وتذكير 🤍',RMD_PH[c.i],'wird-dhikr-test','a');banner(ok?'أُرسل تذكير تجريبي 🔔':'تعذّر عرض الإشعار على هذا الجهاز')};
+$('rmtest').onclick=async()=>{if(!(await rmAsk()))return alert(nSup()?'لم تسمح بالإشعارات. فعّلها من إعدادات المتصفح لهذا الموقع.':'متصفحك لا يدعم الإشعارات.');const c=rmGet();c.i=rmPick(c.i);rmSet(c);const ok=await notify('ذكر وتذكير 🤍',RMD_PH[c.i],'wird-dhikr-test','a');banner(ok?'أُرسل تذكير تجريبي 🔔':'تعذّر عرض الإشعار على هذا الجهاز')};
 setInterval(rmTick,30000);setTimeout(rmTick,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){rmTick();rmUI()}});
 setInterval(notifTick,15000);setInterval(refreshAlarmUI,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){notifTick();refreshAlarmUI()}});
